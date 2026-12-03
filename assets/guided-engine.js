@@ -77,7 +77,7 @@
           name: "Back, Blasphemer!",
           source: "Censor",
           reach: "2 cube within 1 · each enemy in it · Presence",
-          effect: "4 / 6 / 8 holy damage; push 1 / 2 / 3.",
+          effect: "5 / 7 / 9 holy damage; push 1 / 2 / 3.",
           use: "Two or more enemies crowd Gorak or a downed or winded ally.",
         },
         {
@@ -85,7 +85,7 @@
           source: "Shining Armor kit",
           reach: "Melee 1 · one creature · Might or Agility",
           effect:
-            "5 / 8 / 11 + Might or Agility damage (Shining Armor’s +2 is already in these numbers). The target is taunted by Gorak until the end of its next turn.",
+            "6 / 9 / 12 + Might or Agility damage (includes Shining Armor’s +2 and the enchanted weapon’s +1). The target is taunted by Gorak until the end of its next turn.",
           use: "Pull a dangerous enemy’s attacks onto Gorak.",
         },
       ],
