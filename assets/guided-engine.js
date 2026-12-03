@@ -43,6 +43,76 @@
       "Double bane on ability rolls that do not target the taunter while you have line of effect to them.",
     Weakened: "Bane on all power rolls. Saving throws are not power rolls.",
   };
+  // Party signature abilities, shown with Strike Now!. Edit this list when the
+  // party or their sheets change. Wording is condensed from Heroes; numbers in
+  // `effect` are this table's characters where known, otherwise the book formula.
+  const PARTY = [
+    {
+      name: "Brummix",
+      role: "Troubadour · Raider kit",
+      abilities: [
+        {
+          name: "Witty Banter",
+          source: "Troubadour",
+          reach: "Melee 1 or ranged 5 · one creature · Presence",
+          effect:
+            "6 / 7 / 9 psychic damage. One ally within 10 squares ends one save-ends or end-of-turn effect on themselves. Spend 1 Drama: that ally can also spend a Recovery.",
+          use: "An ally is stuck with a condition, or needs healing.",
+        },
+        {
+          name: "Raider’s Awe",
+          source: "Raider kit",
+          reach: "Melee 1 or ranged 10 · one creature · Might or Agility",
+          effect:
+            "3 / 6 / 8 + Might or Agility damage (Raider’s +1 is already in these numbers). The target takes a bane on its next power roll before the end of its next turn.",
+          use: "Just before a dangerous enemy acts.",
+        },
+      ],
+    },
+    {
+      name: "Gorak",
+      role: "Censor · Shining Armor kit",
+      abilities: [
+        {
+          name: "Back, Blasphemer!",
+          source: "Censor",
+          reach: "2 cube within 1 · each enemy in it · Presence",
+          effect: "4 / 6 / 8 holy damage; push 1 / 2 / 3.",
+          use: "Two or more enemies crowd Gorak or a downed or winded ally.",
+        },
+        {
+          name: "Protective Attack",
+          source: "Shining Armor kit",
+          reach: "Melee 1 · one creature · Might or Agility",
+          effect:
+            "5 / 8 / 11 + Might or Agility damage (Shining Armor’s +2 is already in these numbers). The target is taunted by Gorak until the end of its next turn.",
+          use: "Pull a dangerous enemy’s attacks onto Gorak.",
+        },
+      ],
+    },
+    {
+      name: "Deesrak",
+      role: "Talent",
+      abilities: [
+        {
+          name: "Entropic Bolt",
+          source: "Talent",
+          reach: "Ranged 10 · one creature or object · Presence",
+          effect:
+            "2 / 3 / 5 + Presence corruption damage; slowed (save ends) if the target’s Presence is below the tier’s potency. +1 corruption damage for each earlier time it was targeted by this ability this encounter.",
+          use: "Slow an enemy that is charging in or running away.",
+        },
+        {
+          name: "Kinetic Grip",
+          source: "Talent",
+          reach: "Ranged 10 · one creature or object · Reason",
+          effect:
+            "No damage. Slide 2 / 4 / 6 + Reason; tier 3 also knocks it prone. If Deesrak is strained, it must be a vertical push instead (fall damage).",
+          use: "Move an enemy off a downed ally or into a hazard.",
+        },
+      ],
+    },
+  ];
   function fresh() {
     return {
       stam: 33,
@@ -291,7 +361,7 @@
         intent: "help",
         blurb: "Give an ally an immediate signature ability.",
         detail:
-          "One ally uses a signature ability as a free triggered action. They resolve their own roll. To use the 5-Focus upgrade for two allies, record this action and subtract 5 Focus directly.",
+          "One ally within 10 squares uses a signature ability as a free triggered action. It does not use their turn or their one triggered action for the round. A Dazed ally cannot take it. They resolve their own roll. To use the 5-Focus upgrade for two allies, record this action and subtract 5 Focus directly.",
         target: true,
       },
       squad: {
@@ -811,5 +881,6 @@
     rollResult,
     KITS,
     CONDITIONS,
+    PARTY,
   };
 });
