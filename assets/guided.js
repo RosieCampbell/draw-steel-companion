@@ -338,7 +338,13 @@
         a.name +
         "</h3><p>" +
         a.blurb +
-        '</p><button class="text-button" data-action="' +
+        "</p>" +
+        (id === "strike"
+          ? '<p class="party-hint">Party options: ' +
+            D.PARTY.map((h) => escapeText(h.name)).join(", ") +
+            "</p>"
+          : "") +
+        '<button class="text-button" data-action="' +
         id +
         '">' +
         (why ? "Read ability" : "Choose this") +
@@ -492,6 +498,7 @@
       detail(a.detail) +
       "</section>";
     html = '<p class="origin">'+D.origin(id,state).label+'</p>'+html+window.GuidedLearning.mathBlock(state,id);
+    if (id === "strike") html += window.GuidedLearning.partyBlock();
     if (id === "creative") {
       html += detail(
         "Describe what you want to accomplish. Ask the Director for the action cost and roll. Record any resource changes in My Hero, and look up general actions in Learn.",
@@ -510,12 +517,19 @@
       html +=
         '<label for="target">' +
         (id === "strike" ? "Which ally?" : "Which creature?") +
-        '</label><input id="target" maxlength="120" autocomplete="off" value="' +
+        '</label><input id="target" maxlength="120" autocomplete="off"' +
+        (id === "strike" ? ' list="partyNames"' : "") +
+        ' value="' +
         escapeText(id === "strike" ? "" : state.mark).replaceAll(
           '"',
           "&quot;",
         ) +
-        '" placeholder="A name you’ll recognize"><label class="checkbox"><input id="targetConfirmed" type="checkbox">I confirm the target is allowed, in range and within line of effect.</label>';
+        '" placeholder="A name you’ll recognize"><label class="checkbox"><input id="targetConfirmed" type="checkbox">I confirm the target is allowed, in range and within line of effect.</label>' +
+        (id === "strike"
+          ? '<datalist id="partyNames">' +
+            D.PARTY.map((h) => '<option value="' + escapeText(h.name) + '">').join("") +
+            "</datalist>"
+          : "");
     if (a.damage) {
       if (id === "mind" || id === "freestrike")
         html +=

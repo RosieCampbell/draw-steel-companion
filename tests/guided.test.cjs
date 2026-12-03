@@ -438,3 +438,52 @@ test("Free Strike resolves melee by kit and bow at 4/6/12 with the adjacent bane
   let p = D.apply(D.fresh(), { type: "kit", kit: "panther" });
   assert.deepEqual(D.abilities(p).freestrike.damage, [5, 8, 14]);
 });
+
+test("party data lists each ally with two signature options and a best-use hint", () => {
+  assert.deepEqual(D.PARTY.map((h) => h.name), ["Brummix", "Gorak", "Deesrak"]);
+  for (const h of D.PARTY) {
+    assert.equal(h.abilities.length, 2, h.name);
+    for (const a of h.abilities)
+      for (const field of ["name", "source", "reach", "effect", "use"])
+        assert.ok(a[field], h.name + " " + a.name + " " + field);
+  }
+  assert.match(D.abilities(D.fresh()).strike.detail, /Dazed ally cannot/);
+});
+
+test("Strike Now! shows party options in Play and Learn without changing saved state", async (t) => {
+  const p = await page(t);
+  p.click("#start");
+  p.click("#beginTurn");
+  p.click("#resetIntent");
+  const card = [...p.d.querySelectorAll("#actionCards .action-card")].find(
+    (c) => c.querySelector("h3").textContent === "Strike Now!",
+  );
+  assert.match(card.querySelector(".party-hint").textContent, /Brummix, Gorak, Deesrak/);
+  card.querySelector("[data-action]").click();
+  const panel = p.q("#actionBody .party-options");
+  assert.ok(panel);
+  const text = panel.textContent;
+  for (const name of ["Brummix", "Witty Banter", "Raider’s Awe", "Gorak", "Back, Blasphemer!", "Protective Attack", "Deesrak", "Entropic Bolt", "Kinetic Grip"])
+    assert.ok(text.includes(name), name + " missing");
+  assert.equal(panel.querySelectorAll(".party-use").length, 6);
+  assert.match(p.q("#actionBody").textContent, /does not use their turn or their one triggered action/);
+  assert.deepEqual(
+    [...p.d.querySelectorAll("#partyNames option")].map((o) => o.value),
+    ["Brummix", "Gorak", "Deesrak"],
+  );
+  assert.equal(p.q("#target").getAttribute("list"), "partyNames");
+  // Recording still works and other actions do not show the panel
+  p.fill("#target", "Gorak");
+  p.check("#targetConfirmed");
+  p.click("#recordSimple");
+  assert.equal(p.state().guide.used.main, true);
+  assert.equal(p.state().party, undefined);
+  p.click('[data-action="mark"]');
+  assert.equal(p.q("#actionBody .party-options"), null);
+  // Readable in Learn and searchable by ally name
+  p.click('[data-view="learn"]');
+  const search = p.q("#learnSearch");
+  search.value = "Kinetic Grip";
+  search.dispatchEvent(new p.w.Event("input"));
+  assert.ok(p.q("#rule-ability-strike .party-options"));
+});
