@@ -28,7 +28,6 @@
     saveProblem = "",
     view = "play",
     rulesOpen = false,
-    intent = "all",
     timer, learning;
   const editingRows = new Set(), newRows = new Set();
   function read(key) {
@@ -359,13 +358,7 @@
       )
       .join("");
     const abilities = D.abilities(state),
-      ids =
-        intent === "all"
-          ? Object.keys(abilities).filter((id) => id !== "creative")
-          : Object.keys(abilities).filter(
-              (id) => abilities[id].intent === intent && id !== "creative",
-            );
-    if (intent === "protect" && state.kit2 === "shining") ids.unshift("melee");
+      ids = Object.keys(abilities).filter((id) => id !== "creative");
     const autoStart = canAutoStart(),
       ahead = autoStart ? D.apply(state, { type: "turn" }) : state;
     $("#actionCards").replaceChildren();
@@ -404,9 +397,6 @@
         " →</button>";
       $("#actionCards").append(article);
     }
-    $$("[data-intent]").forEach((b) =>
-      b.setAttribute("aria-pressed", String(b.dataset.intent === intent)),
-    );
     $("#markHit").disabled = !state.inCombat || !state.mark || state.mUsed;
     $("#markPerk").disabled =
       !state.inCombat || !state.mark || state.focus < 1 || !!state.conds.Dazed;
@@ -1012,10 +1002,6 @@
     rulesOpen = false;
     render();
   };
-  $("#resetIntent").onclick = () => {
-    intent = "all";
-    render();
-  };
   $("#creative").onclick = () => openAction("creative");
   $("#undo").onclick = () => {
     if (!history.length || conflict()) return;
@@ -1106,11 +1092,6 @@
     }
     if (b.dataset.view) {
       showView(b.dataset.view);
-      return;
-    }
-    if (b.dataset.intent) {
-      intent = b.dataset.intent;
-      render();
       return;
     }
     if (b.dataset.action) {

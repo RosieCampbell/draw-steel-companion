@@ -440,7 +440,6 @@ test('"Show all" lists every ability card except the creative prompt', async (t)
   const p = await page(t);
   p.click("#start");
   p.click("#beginTurn");
-  p.click("#resetIntent");
   const names = [...p.d.querySelectorAll("#actionCards h3")].map((h) => h.textContent);
   for (const n of ["Mark a foe","Patient Shot","Free Strike","Strike Now!","Battle Cry","This Is What We Planned For","Move","Disengage","Catch Breath","Defend"])
     assert.ok(names.includes(n), n + " missing from Show all");
@@ -473,7 +472,6 @@ test("Strike Now! shows party options in Play and Learn without changing saved s
   const p = await page(t);
   p.click("#start");
   p.click("#beginTurn");
-  p.click("#resetIntent");
   const card = [...p.d.querySelectorAll("#actionCards .action-card")].find(
     (c) => c.querySelector("h3").textContent === "Strike Now!",
   );
@@ -1132,7 +1130,6 @@ test("Monster Bane (Beast Bane) is recorded as a title, added to older saves, an
 test("table usability: cards show damage, choosing an action starts the turn, and the stats bar tracks resources", async (t) => {
   const p = await page(t);
   p.click("#start");
-  p.click("#resetIntent");
   const card = (name) =>
     [...p.d.querySelectorAll("#actionCards .action-card")].find((c) => c.querySelector("h3").textContent === name);
   // Damage and range are on the card face

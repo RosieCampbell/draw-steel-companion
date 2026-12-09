@@ -1439,3 +1439,4 @@ body.has-quick-bar #notice { top: 62px; }
 .rest-actions [hidden] { display: none; }
 #roundLabel:empty { display: none; }
 #content:focus { outline: none; }
+.abilities-title { font-size: 27px; margin: 28px 0 16px; }
