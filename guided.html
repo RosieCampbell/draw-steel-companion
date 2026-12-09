@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261209-rest" />
-    <script defer src="assets/guided-engine.js?v=20261209-rest"></script>
-    <script defer src="assets/guided-learning.js?v=20261209-rest"></script>
-    <script defer src="assets/guided.js?v=20261209-rest"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-cheat" />
+    <script defer src="assets/guided-engine.js?v=20261209-cheat"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-cheat"></script>
+    <script defer src="assets/guided.js?v=20261209-cheat"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -32,6 +32,7 @@
       <nav class="primary" aria-label="Main navigation">
         <button data-view="play" aria-current="page">Play<span>01</span></button
         ><button data-view="hero">Sheet<span>02</span></button
+        ><button id="cheatToggle" class="nav-tool" aria-pressed="false"><span aria-hidden="true">✦</span> Cheat sheet</button
         ><button id="rulesToggle" data-view="learn" class="nav-tool" aria-pressed="false"><span aria-hidden="true">⌕</span> Rules</button>
       </nav>
       <div id="modeNote" class="mode-note practice">
@@ -184,16 +185,7 @@
               ></div>
             </div>
             <div id="abilitiesBlock">
-              <div class="intent-heading">
-                <h2 id="abilitiesTitle">What do you want to do?</h2>
-                <button class="text-button" id="resetIntent">Show all</button>
-              </div>
-              <div class="intents" aria-label="Choose your intention">
-                <button data-intent="hurt">Hurt a foe</button
-                ><button data-intent="help">Help a friend</button
-                ><button data-intent="protect">Protect</button
-                ><button data-intent="move">Move</button>
-              </div>
+              <h2 id="abilitiesTitle" class="abilities-title">What do you want to do?</h2>
               <div id="actionCards" class="action-grid"></div>
               <button id="creative" class="creative">
                 <span>✧</span>
@@ -291,8 +283,7 @@
           </section>
           <footer class="page-footer">
             An unofficial Draw Steel play companion. Draw Steel™ &amp; © MCDM
-            Productions LLC.<br />Rules are reminders; your table and the
-            Director resolve the situation.
+            Productions LLC.
           </footer>
         </main>
         <aside id="sidePanel" class="side-panel" aria-label="Reactions, notes and rules">
@@ -369,6 +360,10 @@
               <summary>What happened this encounter</summary>
               <ol id="journal"></ol>
             </details>
+          </section>
+          <section id="cheatView" aria-labelledby="cheatTitle" hidden>
+            <div class="side-head"><h2 id="cheatTitle" class="side-title">Cheat sheet</h2><button id="cheatClose" class="close" aria-label="Close cheat sheet">×</button></div>
+            <div id="cheatBody"></div>
           </section>
           <section id="learnView" aria-labelledby="rulesTitle" hidden>
             <div class="side-head"><h2 id="rulesTitle" class="side-title">Rules</h2><button id="rulesClose" class="close" aria-label="Close rules">×</button></div>

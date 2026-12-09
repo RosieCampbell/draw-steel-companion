@@ -440,7 +440,6 @@ test('"Show all" lists every ability card except the creative prompt', async (t)
   const p = await page(t);
   p.click("#start");
   p.click("#beginTurn");
-  p.click("#resetIntent");
   const names = [...p.d.querySelectorAll("#actionCards h3")].map((h) => h.textContent);
   for (const n of ["Mark a foe","Patient Shot","Free Strike","Strike Now!","Battle Cry","This Is What We Planned For","Move","Disengage","Catch Breath","Defend"])
     assert.ok(names.includes(n), n + " missing from Show all");
@@ -473,7 +472,6 @@ test("Strike Now! shows party options in Play and Learn without changing saved s
   const p = await page(t);
   p.click("#start");
   p.click("#beginTurn");
-  p.click("#resetIntent");
   const card = [...p.d.querySelectorAll("#actionCards .action-card")].find(
     (c) => c.querySelector("h3").textContent === "Strike Now!",
   );
@@ -1132,7 +1130,6 @@ test("Monster Bane (Beast Bane) is recorded as a title, added to older saves, an
 test("table usability: cards show damage, choosing an action starts the turn, and the stats bar tracks resources", async (t) => {
   const p = await page(t);
   p.click("#start");
-  p.click("#resetIntent");
   const card = (name) =>
     [...p.d.querySelectorAll("#actionCards .action-card")].find((c) => c.querySelector("h3").textContent === name);
   // Damage and range are on the card face
@@ -1259,4 +1256,56 @@ test("between fights: abilities are browsable and Victories and XP sit in the Ca
   assert.equal(p.q("#campaignPanel").hidden, true);
   assert.equal(p.q("#abilitiesTitle").textContent, "What do you want to do?");
   assert.equal(p.q("#creative").hidden, false);
+});
+
+test("attacking your Mark offers Focus for extra damage under the result, recorded as one undoable step", async (t) => {
+  const p = await page(t);
+  const reason = D.characteristics(D.fresh()).Reason;
+  p.click("#start");
+  p.click("#beginTurn");
+  p.click('[data-action="mark"]');
+  p.fill("#target", "Ogre");
+  p.click("#recordSimple");
+  // Not the Mark: no option
+  p.click('[data-action="patient"]');
+  p.fill("#target", "Goblin");
+  p.fill("#die1", "5");
+  p.fill("#die2", "4");
+  assert.equal(p.q("#markBonus"), null);
+  // The Mark: option shown, adds 2 × Reason damage and 1 Focus to the cost
+  p.fill("#target", "Ogre");
+  const base = Number(p.q(".result-number").firstChild.textContent);
+  assert.equal(p.q("#markBonus").checked, false);
+  p.check("#markBonus");
+  assert.equal(Number(p.q(".result-number").firstChild.textContent), base + 2 * reason);
+  assert.match(p.q(".say").textContent, new RegExp("deal " + (base + 2 * reason) + " damage"));
+  assert.match(p.q("#recordRoll").textContent, /spend 1 Focus/);
+  const before = p.state();
+  p.click("#recordRoll");
+  const after = p.state();
+  assert.equal(after.focus, before.focus + D.markFocus(before) - 1, "Mark hit gain, minus 1 for the benefit");
+  assert.match(after.guide.log.join(" "), new RegExp("\\+" + 2 * reason + " damage"));
+  p.click("#undo");
+  assert.equal(p.state().focus, before.focus, "one undo reverses the attack and the benefit");
+});
+
+test("cheat sheet: opens from any screen, lists Mark benefits with your numbers even when no Mark is recorded", async (t) => {
+  const p = await page(t);
+  const reason = D.characteristics(D.fresh()).Reason;
+  p.click("#cheatToggle");
+  assert.equal(p.q("#cheatView").hidden, false);
+  assert.equal(p.q("#downtimePanel").hidden, true);
+  const text = p.q("#cheatBody").textContent;
+  assert.match(text, new RegExp("Deal " + 2 * reason + " extra damage"));
+  assert.match(text, /Start of your turn: \+2/);
+  assert.match(text, /Battle Cry · 3 Focus/);
+  assert.match(text, /Parry:/);
+  p.click("#rulesToggle");
+  assert.equal(p.q("#cheatView").hidden, true, "rules replace the cheat sheet");
+  assert.equal(p.q("#learnView").hidden, false);
+  p.click("#cheatToggle");
+  p.click('[data-view="hero"]');
+  assert.equal(p.q("#sidePanel").hidden, false, "open beside the Sheet");
+  p.click("#cheatToggle");
+  assert.equal(p.q("#sidePanel").hidden, true, "the toggle closes it");
 });
