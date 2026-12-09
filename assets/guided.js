@@ -220,17 +220,16 @@
   function cheatSheet() {
     const ch = state.characterChoices,
       shut = folded(),
-      jumps = [],
       li = (name, text) => "<li><b>" + escapeText(name) + "</b> " + escapeText(text) + "</li>",
-      sec = (id, title, note, items, short) => {
-        jumps.push([id, short || title]);
-        return (
+      sec = (id, title, note, items, short) => ({
+        id,
+        short: short || title,
+        html:
           '<details class="cheat-section" id="cheat-' + id + '"' + (shut.includes(id) ? "" : " open") +
           "><summary><h3>" + escapeText(title) + "</h3></summary>" +
           (note ? '<p class="small muted">' + escapeText(note) + "</p>" : "") +
-          "<ul>" + items.join("") + "</ul></details>"
-        );
-      },
+          "<ul>" + items.join("") + "</ul></details>",
+      }),
       sign = (n) => (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0"),
       abilities = D.abilities(state),
       v = D.vitals(state),
@@ -257,24 +256,25 @@
             : li(name + ":", text),
         ),
       active = Object.keys(state.conds).length;
-    const body =
+    // Spending Focus first (what's easiest to forget), then refilling it,
+    // off-turn options, actions, then reference. A condition you have jumps
+    // to the top.
+    const parts = [
+      sec("mark", "Mark benefits · 1 Focus", "When you or an ally deals rolled damage to your Mark with an ability. One per hit.", markBenefits().map((b) => "<li>" + escapeText(b) + "</li>"), "Mark"),
+      heroic.length ? sec("heroic", "Heroic abilities", "", heroic, "Heroic") : null,
       sec("focus", "Gain Focus", "", [
         li("Start of your turn:", "+" + D.turnFocus(state)),
         li("Your Mark takes damage:", "first time each round, from you or an ally: +" + D.markFocus(state)),
         li("An ally uses a heroic ability:", "within 10 squares, first time each round: +1"),
-      ], "Focus") +
-      sec("mark", "Mark benefits · 1 Focus", "When you or an ally deals rolled damage to your Mark with an ability. One per hit.", markBenefits().map((b) => "<li>" + escapeText(b) + "</li>"), "Mark") +
-      (heroic.length ? sec("heroic", "Heroic abilities", "", heroic, "Heroic") : "") +
+      ], "Focus"),
       sec("triggered", "Triggered and free", "", [
         li("Parry:", "a creature damages you or an ally within 2 squares. Shift 1; if the target is you, or you end next to them, they take half damage. Uses your triggered action."),
         li("Opportunity attack:", "an adjacent enemy moves away without shifting. Melee free strike, " + D.damage(state, "freestrike").join(" / ") + " damage. Free."),
         ...triggers,
-      ], "Triggered") +
-      sec("always", "Always available", "", [
-        li("Mark:", "maneuver · one creature within 10 squares. You and allies in your line of effect get an edge against it."),
-        li("Free strike:", "main action · melee " + D.damage(state, "freestrike").join("/") + " or ranged " + D.damage(state, "freestrike", true).join("/") + "."),
-      ], "Always") +
-      sec("actions", "Anyone can do", "You can swap your main action for a second maneuver or move.", [
+      ], "Triggered"),
+      sec("actions", "Actions", "You can swap your main action for a second maneuver or move.", [
+        li("Mark · maneuver:", "one creature within 10 squares. You and allies in your line of effect get an edge against it."),
+        li("Free strike · main:", "melee " + D.damage(state, "freestrike").join("/") + " or ranged " + D.damage(state, "freestrike", true).join("/") + "."),
         li("Charge · main:", "move up to your speed in a straight line, then make a melee free strike. No shifting or difficult terrain."),
         li("Defend · main:", "ability rolls against you take a double bane until your next turn; double edge on tests to resist effects. No benefit while you have a creature taunted."),
         li("Heal · main:", "an adjacent creature can spend a Recovery or make a saving throw."),
@@ -286,15 +286,17 @@
         li("Stand Up · maneuver:", "stop being prone, or help a willing adjacent creature up."),
         li("Hide · maneuver:", "needs cover or concealment and nobody observing you."),
         li("Also maneuvers:", "search for hidden creatures, use a potion or other consumable, most tests in combat."),
-      ], "Actions") +
+      ], "Actions"),
+      sec("conditions", "Conditions", "", conditions),
       sec("rolls", "Rolls and surges", "", [
         li("Power roll:", "2d10 + characteristic. 11 or lower tier 1 · 12–16 tier 2 · 17+ tier 3."),
         li("Edges and banes:", "edge +2, bane −2. A double edge raises the tier by one; a double bane lowers it. An edge and a bane cancel."),
         li("Natural 19 or 20:", "always tier 3. On a main-action ability roll it’s a critical hit: take another main action straight after."),
         li("Surges:", "when you deal rolled damage, spend up to 3 for +" + highest + " damage each to one target. Or spend 2 to raise one target’s potency by 1."),
         li("Tests:", "a relevant skill adds +2. Skills don’t add to attacks."),
-      ], "Rolls") +
-      sec("conditions", "Conditions", "", conditions) +
+      ], "Rolls"),
+      sec("party", "Your party", "Strike Now! lets an ally use one of these. They can always pick a free strike instead.",
+        D.PARTY.flatMap((h) => h.abilities.map((a) => li(h.name + " · " + a.name + ":", a.reach + ". " + a.effect))), "Party"),
       sec("numbers", "Your numbers", "", [
         li("Stamina:", v.max + " · winded at " + v.wind + " · dying at 0 or lower · dead at −" + v.wind + "."),
         li("Dying:", "you can’t Catch Breath and you’re bleeding until you’re no longer dying. You can still act; allies can help you spend Recoveries."),
@@ -303,10 +305,8 @@
         li("Kit:", k.name + " + Sniper."),
         li("Characteristics:", Object.entries(D.characteristics(state)).map(([n, c]) => n + " " + sign(c)).join(" · ") + "."),
         ...state.gear.map((g) => li(g.n + ":", g.d)),
-      ], "Numbers") +
-      sec("party", "Your party", "Strike Now! lets an ally use one of these. They can always pick a free strike instead.",
-        D.PARTY.flatMap((h) => h.abilities.map((a) => li(h.name + " · " + a.name + ":", a.reach + ". " + a.effect))), "Party") +
-      sec("ancestry", "Memonek", "", ANCESTRY.map((t) => "<li>" + escapeText(t) + "</li>")) +
+      ], "Numbers"),
+      sec("ancestry", "Memonek", "", ANCESTRY.map((t) => "<li>" + escapeText(t) + "</li>")),
       sec(
         "skills",
         "Skills",
@@ -314,8 +314,8 @@
         skillGroups()
           .map(([g, list]) => li(g + ":", list.join(", ")))
           .concat(ch.languages.length ? [li("Languages:", ch.languages.join(", "))] : []),
-      ) +
-      (ch.perks.length || ch.titles.length
+      ),
+      ch.perks.length || ch.titles.length
         ? sec(
             "perks",
             "Perks and titles",
@@ -325,11 +325,13 @@
               .concat(ch.titles.map((t) => li(t + ":", D.titleNote(t)))),
             "Perks",
           )
-        : "");
+        : null,
+    ].filter(Boolean);
+    if (active) parts.unshift(...parts.splice(parts.findIndex((x) => x.id === "conditions"), 1));
     return (
       '<nav class="cheat-jump" aria-label="Jump to section">' +
-      jumps.map(([id, label]) => '<button type="button" data-jump="' + id + '">' + escapeText(label) + "</button>").join("") +
-      "</nav>" + body
+      parts.map((x) => '<button type="button" data-jump="' + x.id + '">' + escapeText(x.short) + "</button>").join("") +
+      "</nav>" + parts.map((x) => x.html).join("")
     );
   }
   function canAutoStart() {
