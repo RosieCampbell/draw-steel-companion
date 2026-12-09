@@ -1434,3 +1434,8 @@ body.has-quick-bar #notice { top: 62px; }
 .campaign-card #levelProgress { margin: 4px 0 6px; color: var(--muted); }
 .campaign-card #levelUp { margin: 12px 0 4px; }
 #restPanel + #turnPanel[hidden] + #abilitiesBlock { margin-top: 28px; }
+.rest-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.rest-actions button { margin: 0; }
+.rest-actions [hidden] { display: none; }
+#roundLabel:empty { display: none; }
+#content:focus { outline: none; }

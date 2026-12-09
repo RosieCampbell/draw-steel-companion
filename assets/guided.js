@@ -301,7 +301,7 @@
         state.round +
         " / " +
         (state.turnTaken ? "TURN RECORDED" : "YOUR TURN AWAITS")
-      : "BEFORE THE NEXT ROLL";
+      : "";
     $("#playTitle").textContent = !state.inCombat
       ? state.guide.log.length
         ? "Between encounters"
@@ -314,6 +314,8 @@
     if (document.activeElement !== $("#campaignVictories")) $("#campaignVictories").value = state.vict;
     explainDisabled($("#start"), state.inCombat ? "already in an encounter" : "");
     $("#recover").textContent = "Spend a Recovery · +" + v.heal;
+    // Nothing to heal: hide rather than show a greyed-out button.
+    $("#recover").hidden = !state.inCombat && state.stam >= v.max;
     explainDisabled(
       $("#recover"),
       state.inCombat

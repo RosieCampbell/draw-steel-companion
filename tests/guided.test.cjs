@@ -420,9 +420,11 @@ test('project prerequisites can be checked, edited and restored without losing c
 
 test("disabled buttons explain why", async (t) => {
   const p = await page(t);
-  // Fresh hero at rest: full Stamina blocks Recovery, with the reason on the button
-  assert.equal(p.q("#recover").disabled, true);
-  assert.match(p.q("#recover .why").textContent, /Stamina is already full/);
+  // Fresh hero at rest: full Stamina hides the Recovery button
+  assert.equal(p.q("#recover").hidden, true);
+  p.click('[data-quick-damage="5"]');
+  assert.equal(p.q("#recover").hidden, false);
+  assert.equal(p.q("#recover").disabled, false);
   // In combat: rest-phase buttons name the encounter as the blocker
   p.click("#start");
   assert.match(p.q("#recover .why").textContent, /end the encounter first/);

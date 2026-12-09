@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261209-campaign" />
-    <script defer src="assets/guided-engine.js?v=20261209-campaign"></script>
-    <script defer src="assets/guided-learning.js?v=20261209-campaign"></script>
-    <script defer src="assets/guided.js?v=20261209-campaign"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-rest" />
+    <script defer src="assets/guided-engine.js?v=20261209-rest"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-rest"></script>
+    <script defer src="assets/guided.js?v=20261209-rest"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -165,17 +165,10 @@
               </div>
             </div>
             <div id="restPanel" class="phase-panel">
-              <div class="feature-card">
-                <span class="chapter">01 / GET READY</span>
-                <h2>Starting a combat encounter</h2>
-                <div class="button-row">
-                  <button id="start" class="primary-button">
-                    Begin an encounter · <span id="startFocus">0</span> Focus, 1 surge <span aria-hidden="true">→</span></button
-                  ><button id="recover" class="secondary">
-                    Spend a Recovery
-                  </button>
-                </div>
-                <button id="respite" class="secondary">Complete a respite</button>
+              <div class="rest-actions">
+                <button id="start" class="primary-button">Begin an encounter · <b id="startFocus">0</b> Focus, 1 surge →</button
+                ><button id="recover" class="secondary">Spend a Recovery</button
+                ><button id="respite" class="secondary">Complete a respite</button>
               </div>
             </div>
             <div id="turnPanel" class="phase-panel" hidden>
