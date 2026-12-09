@@ -1442,3 +1442,10 @@ body.has-quick-bar #notice { top: 62px; }
 .abilities-title { font-size: 27px; margin: 28px 0 16px; }
 .mark-bonus { margin: 8px 0 4px; font-weight: 600; color: var(--blue); }
 .mark-bonus .why { font-weight: 400; font-style: italic; color: var(--muted); }
+.primary .nav-tool + .nav-tool { margin-left: 0; }
+.cheat-section { border-top: 1px solid var(--line); padding: 12px 0 4px; }
+.cheat-section:first-child { border-top: 0; }
+.cheat-section h3 { font-size: 15px; margin: 0 0 6px; }
+.cheat-section p { margin: 0 0 6px; }
+.cheat-section ul { margin: 0 0 8px; padding-left: 18px; font-size: 13px; }
+.cheat-section li { margin-bottom: 5px; }

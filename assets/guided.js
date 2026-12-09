@@ -27,7 +27,7 @@
     lastRaw = null,
     saveProblem = "",
     view = "play",
-    rulesOpen = false,
+    side = "",
     timer, learning;
   const editingRows = new Set(), newRows = new Set();
   function read(key) {
@@ -127,7 +127,7 @@
   }
   function showView(next) {
     if (next === "learn") {
-      rulesOpen = true;
+      side = "rules";
       render();
       $("#learnSearch").focus({ preventScroll: true });
       return;
@@ -175,6 +175,55 @@
     if (o.hurt) list.push("Pain for Pain bonus");
     if (o.surges) list.push(o.surges + " surge" + (o.surges > 1 ? "s" : ""));
     return list;
+  }
+  function markBenefits() {
+    const r = D.characteristics(state).Reason;
+    return [
+      "Deal " + 2 * r + " extra damage.",
+      "The attacker may spend one of their own Recoveries.",
+      "The attacker may shift up to " + r + " squares.",
+      "Only on your own melee hit: taunt the target until the end of its next turn.",
+    ];
+  }
+  // Everything you can do, as a static list: it doesn't depend on what has
+  // been recorded, so it still helps if the Mark wasn't tracked.
+  function cheatSheet() {
+    const li = (name, text) => "<li><b>" + escapeText(name) + "</b> " + escapeText(text) + "</li>",
+      sec = (title, note, items) =>
+        '<section class="cheat-section"><h3>' + escapeText(title) + "</h3>" +
+        (note ? '<p class="small muted">' + escapeText(note) + "</p>" : "") +
+        "<ul>" + items.join("") + "</ul></section>",
+      abilities = D.abilities(state),
+      heroic = Object.entries(abilities)
+        .filter(([id, a]) => a.cost > 0 && id !== "creative")
+        .sort((x, y) => x[1].cost - y[1].cost)
+        .map(([, a]) => li(a.name + " · " + a.cost + " Focus", a.type + " · " + a.blurb)),
+      triggers = Object.values(D.TRIGGERS)
+        .filter((t) => D.hasAbility(state, t.feature))
+        .map((t) =>
+          li(
+            t.feature + (t.cost ? " · " + t.cost + " Focus" : ""),
+            t.when + ". " + (t.trig ? "Uses your triggered action." : t.free ? "Free triggered action." : "Mark benefit."),
+          ),
+        );
+    return (
+      sec("Gain Focus", "", [
+        li("Start of your turn:", "+" + D.turnFocus(state)),
+        li("Your Mark takes damage:", "first time each round, from you or an ally: +" + D.markFocus(state)),
+        li("An ally uses a heroic ability:", "within 10 squares, first time each round: +1"),
+      ]) +
+      sec("Mark benefits · 1 Focus", "When you or an ally deals rolled damage to your Mark with an ability. One per hit.", markBenefits().map((b) => "<li>" + escapeText(b) + "</li>")) +
+      (heroic.length ? sec("Heroic abilities", "", heroic) : "") +
+      sec("Triggered and free", "", [
+        li("Parry:", "a creature damages you or an ally within 2 squares. Shift 1; if the target is you, or you end next to them, they take half damage. Uses your triggered action."),
+        li("Opportunity attack:", "an adjacent enemy moves away without shifting. Melee free strike, " + D.damage(state, "freestrike").join(" / ") + " damage. Free."),
+        ...triggers,
+      ]) +
+      sec("Always available", "", [
+        li("Mark:", "maneuver · one creature within 10 squares. You and allies in your line of effect get an edge against it."),
+        li("Free strike:", "main action · melee " + D.damage(state, "freestrike").join("/") + " or ranged " + D.damage(state, "freestrike", true).join("/") + "."),
+      ])
+    );
   }
   function canAutoStart() {
     return state.inCombat && !state.turnTaken && state.guide.phase !== "turn";
@@ -277,12 +326,15 @@
       $("#" + name + "View").hidden = view !== name;
     // Right column: rules when open, otherwise reactions in combat and
     // notes between fights. The Sheet has no right column unless rules are open.
-    $("#learnView").hidden = !rulesOpen;
-    $("#reactionsPanel").hidden = rulesOpen || view !== "play" || !state.inCombat;
-    $("#downtimePanel").hidden = rulesOpen || view !== "play" || state.inCombat;
-    $("#sidePanel").hidden = !rulesOpen && view !== "play";
+    $("#learnView").hidden = side !== "rules";
+    $("#cheatView").hidden = side !== "cheat";
+    if (side === "cheat") $("#cheatBody").innerHTML = cheatSheet();
+    $("#reactionsPanel").hidden = !!side || view !== "play" || !state.inCombat;
+    $("#downtimePanel").hidden = !!side || view !== "play" || state.inCombat;
+    $("#sidePanel").hidden = !side && view !== "play";
+    $("#cheatToggle").setAttribute("aria-pressed", String(side === "cheat"));
     $(".layout").classList.toggle("no-side", $("#sidePanel").hidden);
-    $("#rulesToggle").setAttribute("aria-pressed", String(rulesOpen));
+    $("#rulesToggle").setAttribute("aria-pressed", String(side === "rules"));
     $$(".primary [data-view]:not(#rulesToggle)").forEach((b) =>
       b.setAttribute(
         "aria-current",
@@ -1029,8 +1081,12 @@
   $("#download").onclick = download;
   $("#modeNoteSwitch").onclick = switchMode;
   $("#menuButton").onclick = () => openDialog($("#menuDialog"));
-  $("#rulesClose").onclick = () => {
-    rulesOpen = false;
+  $("#rulesClose").onclick = $("#cheatClose").onclick = () => {
+    side = "";
+    render();
+  };
+  $("#cheatToggle").onclick = () => {
+    side = side === "cheat" ? "" : "cheat";
     render();
   };
   $("#creative").onclick = () => openAction("creative");
@@ -1086,7 +1142,7 @@
   $("#markPerk").onclick = () => {
     utility(
       "Mark benefit · Your class",
-        '<ul><li>Deal ' + 2 * D.characteristics(state).Reason + ' extra damage.</li><li>The attacker may spend one of their own Recoveries.</li><li>The attacker may shift up to ' + D.characteristics(state).Reason + ' squares.</li><li>Only on your own melee hit: taunt the target until the end of its next turn.</li></ul><button id="confirmPerk" class="primary-button">Confirm a benefit · spend 1 Focus</button>',
+        '<ul>' + markBenefits().map((b) => "<li>" + escapeText(b) + "</li>").join("") + '</ul><button id="confirmPerk" class="primary-button">Confirm a benefit · spend 1 Focus</button>',
     );
     $("#confirmPerk").onclick = () => {
       if (commit({ type: "perk" })) $("#utilityDialog").close();

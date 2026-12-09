@@ -1288,3 +1288,24 @@ test("attacking your Mark offers Focus for extra damage under the result, record
   p.click("#undo");
   assert.equal(p.state().focus, before.focus, "one undo reverses the attack and the benefit");
 });
+
+test("cheat sheet: opens from any screen, lists Mark benefits with your numbers even when no Mark is recorded", async (t) => {
+  const p = await page(t);
+  const reason = D.characteristics(D.fresh()).Reason;
+  p.click("#cheatToggle");
+  assert.equal(p.q("#cheatView").hidden, false);
+  assert.equal(p.q("#downtimePanel").hidden, true);
+  const text = p.q("#cheatBody").textContent;
+  assert.match(text, new RegExp("Deal " + 2 * reason + " extra damage"));
+  assert.match(text, /Start of your turn: \+2/);
+  assert.match(text, /Battle Cry · 3 Focus/);
+  assert.match(text, /Parry:/);
+  p.click("#rulesToggle");
+  assert.equal(p.q("#cheatView").hidden, true, "rules replace the cheat sheet");
+  assert.equal(p.q("#learnView").hidden, false);
+  p.click("#cheatToggle");
+  p.click('[data-view="hero"]');
+  assert.equal(p.q("#sidePanel").hidden, false, "open beside the Sheet");
+  p.click("#cheatToggle");
+  assert.equal(p.q("#sidePanel").hidden, true, "the toggle closes it");
+});
