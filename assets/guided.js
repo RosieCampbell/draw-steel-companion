@@ -27,7 +27,7 @@
     lastRaw = null,
     saveProblem = "",
     view = "play",
-    phase = "rest",
+    rulesOpen = false,
     intent = "all",
     timer, learning;
   const editingRows = new Set(), newRows = new Set();
@@ -55,7 +55,6 @@
       saveProblem =
         "Saved data could not be read. It has been preserved. Restore a valid backup to continue.";
     }
-    phase = state.guide.phase;
   }
   load();
   function notice(text) {
@@ -118,7 +117,6 @@
       history.push(JSON.stringify(state));
       if (history.length > 40) history.shift();
       state = next;
-      phase = state.guide.phase;
       saved();
       render();
       return true;
@@ -128,6 +126,12 @@
     }
   }
   function showView(next) {
+    if (next === "learn") {
+      rulesOpen = true;
+      render();
+      $("#learnSearch").focus({ preventScroll: true });
+      return;
+    }
     view = next;
     render();
     $("#content").focus({ preventScroll: true });
@@ -196,11 +200,12 @@
       mode === "practice" ? "Practice" : "Live hero";
     $("#switchMode").textContent =
       mode === "practice" ? "Use my saved hero" : "Return to practice";
-    $("#modeNote").textContent = "Practice · not your saved hero";
     $("#modeNote").hidden = mode !== "practice";
-    $("#modeNote").classList.add("practice");
+    $("#menuMode").textContent =
+      mode === "practice"
+        ? "You’re in practice. Your saved hero is untouched."
+        : "You’re using your saved hero.";
     $("#restoreTarget").textContent = mode === "practice" ? "practice" : "your saved hero";
-    $("#restoreSwitch").hidden = mode !== "practice";
     $("#startFocus").textContent = state.vict;
     if (document.activeElement !== $("#xpInput")) $("#xpInput").value = state.xp;
     $("#qbStamina").textContent = state.stam + "/" + v.max;
@@ -267,34 +272,40 @@
         "</p>";
       $("#conditionsList").append(el);
     }
-    for (const name of ["play", "hero", "learn"])
+    for (const name of ["play", "hero"])
       $("#" + name + "View").hidden = view !== name;
-    $$(".primary [data-view]").forEach((b) =>
+    // Right column: rules when open, otherwise reactions in combat and
+    // notes between fights. The Sheet has no right column unless rules are open.
+    $("#learnView").hidden = !rulesOpen;
+    $("#reactionsPanel").hidden = rulesOpen || view !== "play" || !state.inCombat;
+    $("#downtimePanel").hidden = rulesOpen || view !== "play" || state.inCombat;
+    $("#sidePanel").hidden = !rulesOpen && view !== "play";
+    $(".layout").classList.toggle("no-side", $("#sidePanel").hidden);
+    $("#rulesToggle").setAttribute("aria-pressed", String(rulesOpen));
+    $$(".primary [data-view]:not(#rulesToggle)").forEach((b) =>
       b.setAttribute(
         "aria-current",
         b.dataset.view === view ? "page" : "false",
       ),
     );
-    $$("[data-phase]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.phase === phase);
-      b.setAttribute("aria-pressed", String(b.dataset.phase === phase));
-    });
-    for (const name of ["turn", "watch", "rest"])
-      $("#" + name + "Panel").hidden = phase !== name;
+    $("#restPanel").hidden = state.inCombat;
+    $("#turnPanel").hidden = !state.inCombat;
+    $("#combatControls").hidden = !state.inCombat;
     $("#roundLabel").textContent = state.inCombat
       ? "ROUND " +
         state.round +
         " / " +
         (state.turnTaken ? "TURN RECORDED" : "YOUR TURN AWAITS")
       : "BEFORE THE NEXT ROLL";
-    $("#playTitle").textContent =
-      phase === "turn"
-        ? "What’s your next move?"
-        : phase === "watch"
-          ? "Other turns"
-          : state.guide.log.length
-            ? "Between encounters"
-            : "Before combat";
+    $("#playTitle").textContent = !state.inCombat
+      ? state.guide.log.length
+        ? "Between encounters"
+        : "Before combat"
+      : g.phase === "turn"
+        ? "Your turn"
+        : state.turnTaken
+          ? "Waiting for the next round"
+          : "Waiting for your turn";
     $("#victories").textContent = state.vict;
     $("#recoveries").textContent = state.rec;
     $("#recoveryValue").textContent = v.heal;
@@ -328,7 +339,6 @@
         ? "you already took your turn this round"
         : "";
     explainDisabled($("#beginTurn"), turnReason);
-    explainDisabled($("#watchBeginTurn"), turnReason);
     $("#nextRound").disabled = !state.inCombat;
     $("#endCombat").disabled = !state.inCombat;
     $("#endTurn").disabled = !state.inCombat || g.phase !== "turn";
@@ -503,7 +513,7 @@
     $("#railLevelReady").textContent = canLevel ? " · level up ready" : "";
     $("#levelReady").hidden = !canLevel;
     $("#levelReadyText").textContent = canLevel
-      ? "You have " + state.xp + " XP. Choose your level " + p.next + " features in My Hero."
+      ? "You have " + state.xp + " XP. Choose your level " + p.next + " features on the Sheet."
       : "";
     $("#levelTitle").textContent = "Level " + p.level;
     $("#levelProgress").textContent = !p.next
@@ -883,7 +893,7 @@
         try {
           localStorage.setItem("ds-guided-mode", mode);
         } catch (e) {}
-        $("#utilityDialog").open && $("#utilityDialog").close();
+        for (const d of ["#utilityDialog", "#menuDialog"]) if ($(d).open) $(d).close();
         render();
       };
     // Switching is harmless and reversible; only starting a brand-new saved
@@ -945,7 +955,6 @@
   const clickEvents = {
     start: { type: "start" },
     beginTurn: { type: "turn" },
-    watchBeginTurn: { type: "turn" },
     nextRound: { type: "round" },
     endCombat: { type: "end" },
     recover: { type: "recovery" },
@@ -963,7 +972,7 @@
   };
   $('#respite').onclick = () => {
     utility('Complete a respite', detail('Confirm that your hero has completed 24 uninterrupted hours of rest. This restores all Stamina and Recoveries and converts your '+state.vict+' Victories to XP. Ending a fight alone is not a respite. Resolve your respite activity and any lasting effects with the Director.') + '<button id="confirmRespite" class="primary-button">Record completed respite</button>');
-    $('#confirmRespite').onclick = () => { if(commit({type:'respite'})){ $('#utilityDialog').close(); const p=D.progress(state); notice(p.ready&&p.supported?'Respite recorded. You have '+state.xp+' XP: level up in My Hero.':'Respite recorded. Change kits in My Hero if needed.'); } };
+    $('#confirmRespite').onclick = () => { if(commit({type:'respite'})){ $('#utilityDialog').close(); const p=D.progress(state); notice(p.ready&&p.supported?'Respite recorded. You have '+state.xp+' XP: level up on the Sheet.':'Respite recorded. Change kits on the Sheet if needed.'); } };
   };
   $("#endTurn").onclick = endTurn;
   $("#levelUp").onclick = levelUpDialog;
@@ -985,8 +994,13 @@
   };
   $("#conditionOpen").onclick = conditionDialog;
   $("#switchMode").onclick = switchMode;
-  $("#download").onclick = $("#heroDownload").onclick = download;
-  $("#restoreSwitch").onclick = switchMode;
+  $("#download").onclick = download;
+  $("#modeNoteSwitch").onclick = switchMode;
+  $("#menuButton").onclick = () => openDialog($("#menuDialog"));
+  $("#rulesClose").onclick = () => {
+    rulesOpen = false;
+    render();
+  };
   $("#resetIntent").onclick = () => {
     intent = "all";
     render();
@@ -995,7 +1009,6 @@
   $("#undo").onclick = () => {
     if (!history.length || conflict()) return;
     state = D.validate(JSON.parse(history.pop()));
-    phase = state.guide.phase;
     saved();
     render();
     notice("Last change undone.");
@@ -1067,10 +1080,10 @@
       history.push(JSON.stringify(state));
       state = next;
       editingRows.clear(); newRows.clear();
-      phase = state.guide.phase;
       saveProblem = "";
       saved();
       render();
+      if ($("#menuDialog").open) $("#menuDialog").close();
       notice("Backup restored.");
     } catch (e) {
       notice("Could not restore: " + e.message);
@@ -1085,11 +1098,6 @@
     }
     if (b.dataset.view) {
       showView(b.dataset.view);
-      return;
-    }
-    if (b.dataset.phase) {
-      phase = b.dataset.phase;
-      render();
       return;
     }
     if (b.dataset.intent) {

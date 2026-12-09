@@ -212,7 +212,7 @@ test("practice round through the UI resolves an attack, records once, undoes, an
   const raw = JSON.stringify(live),
     p = await page(t, { [LIVE]: raw });
   p.click("#start");
-  p.click("#watchBeginTurn");
+  p.click("#beginTurn");
   p.click('[data-action="mark"]');
   p.fill("#target", "Ogre");
   p.click("#recordSimple");
@@ -233,7 +233,7 @@ test("practice round through the UI resolves an attack, records once, undoes, an
 test("the result recalculates as dice change and reopening a simple action has no stale input handler", async (t) => {
   const p = await page(t);
   p.click("#start");
-  p.click("#watchBeginTurn");
+  p.click("#beginTurn");
   p.click('[data-action="patient"]');
   p.fill("#target", "Ogre");
   p.fill("#die1", "5");
@@ -263,7 +263,6 @@ test("switching to an existing saved hero is immediate and preserves campaign da
   assert.equal(p.q("#utilityDialog").open, false, "no confirmation pop-up");
   assert.equal(p.q("#modeNote").hidden, true);
   assert.equal(p.q("#restoreTarget").textContent, "your saved hero");
-  assert.equal(p.q("#restoreSwitch").hidden, true);
   assert.equal(p.q("#stamina").value, "15");
   p.click("#start");
   assert.equal(p.state(LIVE).focus, 4);
@@ -431,7 +430,7 @@ test("disabled buttons explain why", async (t) => {
   assert.equal(p.q("#beginTurn").disabled, false);
   assert.equal(p.q("#beginTurn .why"), null);
   // Take the turn: begin-turn explains it was already taken
-  p.click("#watchBeginTurn");
+  p.click("#beginTurn");
   assert.match(p.q("#beginTurn .why").textContent, /already took your turn/);
 });
 
@@ -836,7 +835,7 @@ test("level-up through My Hero: headers, Stamina and Learn update, and Undo rest
   p.click("#respite");
   p.click("#confirmRespite");
   assert.equal(p.state().xp, 16);
-  assert.match(p.q("#notice").textContent, /level up in My Hero/);
+  assert.match(p.q("#notice").textContent, /level up on the Sheet/);
   assert.equal(p.q("#levelReady").hidden, false);
   assert.match(p.q("#railLevelReady").textContent, /level up ready/);
   p.click('[data-view="hero"]');
@@ -862,11 +861,9 @@ test("level-up through My Hero: headers, Stamina and Learn update, and Undo rest
   assert.equal(p.q("#levelReady").hidden, true);
   p.click('[data-view="play"]');
   p.click("#start");
-  p.click('[data-phase="watch"]');
   assert.ok(p.q('[data-trigger="superiority"]'), "Melee Superiority is in Other turns");
   assert.equal(p.q('[data-trigger="nodying"]'), null);
   assert.equal(p.q("#oppSuperiority").hidden, false);
-  p.click('[data-phase="turn"]');
   p.click("#beginTurn");
   assert.ok(p.q('[data-action="onme"]'), "Squad! On Me! card is shown");
   p.click('[data-view="learn"]');
@@ -914,7 +911,7 @@ test("higher levels through the page: skill choice, new numbers, triggers and Sh
   assert.deepEqual(p.state().conds, {});
   p.click('[data-view="play"]');
   p.click("#start");
-  assert.match(p.q("#watchBeginTurn").textContent, /\+4 Focus/);
+  assert.match(p.q("#beginTurn").textContent, /\+4 Focus/);
   p.click('[data-trigger="outOfPosition"]');
   p.q("#triggerTarget").value = "Ogre";
   p.click("#confirmTrigger");
@@ -972,7 +969,7 @@ test("Battle Cry through the page: roll, surges per ally, record and Undo", asyn
   hero.vict = 2;
   const p = await page(t, { [PRACTICE]: JSON.stringify(hero) });
   p.click("#start");
-  p.click("#watchBeginTurn");
+  p.click("#beginTurn");
   p.click('[data-action="battlecry"]');
   assert.equal(p.q("#target").value, "", "Battle Cry doesn't prefill the Mark");
   assert.equal(p.q("#spendSurges"), null);
@@ -1061,7 +1058,7 @@ test("This Is What We Planned For through the page: ally names, record and Undo"
   hero.vict = 3;
   const p = await page(t, { [PRACTICE]: JSON.stringify(hero) });
   p.click("#start");
-  p.click("#watchBeginTurn");
+  p.click("#beginTurn");
   p.state().focus === 5 || assert.fail("3 Victories + 2 at the turn's start");
   p.click('[data-action="planned"]');
   assert.equal(p.q('label[for="target"]').textContent, "Which two allies?");
@@ -1207,4 +1204,35 @@ test("plain UI: new-hero warning, start button shows Focus, no end-of-turn pop-u
   xp.value = "9";
   xp.dispatchEvent(new p.w.Event("change", { bubbles: true }));
   assert.equal(p.state().xp, 9);
+});
+
+test("three-column layout: right column follows combat state, rules open anywhere, Sheet has no side column", async (t) => {
+  const p = await page(t);
+  const shown = (sel) => !p.q(sel).hidden;
+  assert.ok(shown("#restPanel") && !shown("#turnPanel"), "out of combat: between-fights tasks");
+  assert.ok(shown("#downtimePanel") && !shown("#reactionsPanel"), "out of combat: notes on the right");
+  p.click("#start");
+  assert.ok(shown("#turnPanel") && !shown("#restPanel"));
+  assert.ok(shown("#reactionsPanel") && !shown("#downtimePanel"), "in combat: reactions on the right");
+  assert.ok(shown("#combatControls"));
+  assert.equal(p.q("#playTitle").textContent, "Waiting for your turn");
+  p.click("#beginTurn");
+  assert.equal(p.q("#playTitle").textContent, "Your turn");
+  assert.ok(shown("#reactionsPanel"), "reactions stay visible on your turn");
+  p.click("#rulesToggle");
+  assert.ok(shown("#learnView") && !shown("#reactionsPanel"));
+  assert.equal(p.q("#rulesToggle").getAttribute("aria-pressed"), "true");
+  p.click("#rulesClose");
+  assert.ok(!shown("#learnView") && shown("#reactionsPanel"));
+  p.click('[data-view="hero"]');
+  assert.ok(!shown("#sidePanel"));
+  assert.ok(p.q(".layout").classList.contains("no-side"));
+  p.click("#rulesToggle");
+  assert.ok(shown("#sidePanel") && shown("#learnView"), "rules open beside the Sheet");
+  // Practice strip switches hero directly when a saved hero exists
+  p.w.localStorage.setItem(LIVE, JSON.stringify(D.fresh()));
+  p.click("#modeNoteSwitch");
+  assert.equal(p.q("#modeLabel").textContent, "Live hero");
+  assert.equal(p.q("#modeNote").hidden, true);
+  assert.match(p.q("#menuMode").textContent, /saved hero/);
 });

@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261209-plain" />
-    <script defer src="assets/guided-engine.js?v=20261209-plain"></script>
-    <script defer src="assets/guided-learning.js?v=20261209-plain"></script>
-    <script defer src="assets/guided.js?v=20261209-plain"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-columns" />
+    <script defer src="assets/guided-engine.js?v=20261209-columns"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-columns"></script>
+    <script defer src="assets/guided.js?v=20261209-columns"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -26,17 +26,16 @@
         >
         <div class="mode-tools">
           <span id="modeLabel" class="mode">Practice</span
-          ><button id="switchMode" class="quiet">Use my saved hero</button>
+          ><button id="menuButton" class="menu-button" aria-label="Settings and backups" aria-haspopup="dialog">⋯</button>
         </div>
       </header>
       <nav class="primary" aria-label="Main navigation">
         <button data-view="play" aria-current="page">Play<span>01</span></button
-        ><button data-view="hero">My Hero<span>02</span></button
-        ><button data-view="learn">Learn<span>03</span></button
-        >
+        ><button data-view="hero">Sheet<span>02</span></button
+        ><button id="rulesToggle" data-view="learn" class="nav-tool" aria-pressed="false"><span aria-hidden="true">⌕</span> Rules</button>
       </nav>
-      <div id="modeNote" class="mode-note">
-        Try a round here. Practice never changes your saved hero.
+      <div id="modeNote" class="mode-note practice">
+        <span>Practice · not your saved hero</span><button id="modeNoteSwitch" class="text-button" type="button">Use my saved hero</button>
       </div>
       <button id="quickBar" class="quick-bar" type="button" aria-label="Your stats. Jump to Stamina and Focus controls" hidden>
         <span><small>Stamina</small><b id="qbStamina">33</b></span
@@ -152,24 +151,24 @@
           <div class="rail-footer">
             <button id="undo" class="quiet" disabled>↶ Undo last change</button>
             <p id="saveStatus" class="small muted" role="status"></p>
-            <button id="download" class="text-button">Download backup</button>
           </div>
         </aside>
         <main id="content" tabindex="-1">
           <section id="playView">
-            <div class="section-heading">
-              <p class="eyebrow" id="roundLabel">BEFORE THE FIRST ROLL</p>
-              <h1 id="playTitle">Before combat</h1>
-            </div>
-            <div class="phase-tabs" aria-label="Play perspective">
-              <button data-phase="turn">My turn</button
-              ><button data-phase="watch">Other turns</button
-              ><button data-phase="rest">Between fights</button>
+            <div class="section-heading play-heading">
+              <div>
+                <p class="eyebrow" id="roundLabel">BEFORE THE FIRST ROLL</p>
+                <h1 id="playTitle">Before combat</h1>
+              </div>
+              <div id="combatControls" class="combat-controls" hidden>
+                <button id="nextRound" class="secondary">Start next round</button
+                ><button id="endCombat" class="text-button">End encounter</button>
+              </div>
             </div>
             <div id="restPanel" class="phase-panel">
               <div id="levelReady" class="callout" hidden>
                 <p><b>Level up ready</b><br /><span id="levelReadyText"></span></p>
-                <button class="secondary" data-view="hero">Open My Hero →</button>
+                <button class="secondary" data-view="hero">Open Sheet →</button>
               </div>
               <div class="feature-card">
                 <span class="chapter">01 / GET READY</span>
@@ -193,6 +192,7 @@
                   Record 1 Victory
                 </button>
               </div>
+              <section class="plain-card"><h2>Campaign records</h2><div id="campaignFields"></div><div id="campaignLists"></div></section>
             </div>
             <div id="turnPanel" class="phase-panel" hidden>
               <div id="turnStartCard" class="turn-start">
@@ -232,16 +232,77 @@
                 </button>
               </div>
             </div>
-            <div id="watchPanel" class="phase-panel" hidden>
-              <div class="watch-header">
-                <div class="button-row">
-                  <button id="watchBeginTurn" class="primary-button">
-                    It’s my turn · +<span class="turn-focus">2</span> Focus</button
-                  ><button id="nextRound" class="secondary">
-                    Start next round
-                  </button>
-                </div>
-              </div>
+          </section>
+          <section id="heroView" hidden>
+            <div class="section-heading">
+              <p class="eyebrow">02 / SHEET</p>
+              <h1>Aravinthaya</h1>
+              <p class="intro">
+                Level <span id="heroLevel">1</span> Memonek tactician · Vanguard
+              </p>
+            </div>
+            <div class="feature-card">
+              <h2>Your class: Tactician</h2>
+              <p>
+                Your Mark gives eligible allies an edge against one creature. You can spend Focus on heroic abilities and on benefits when that creature takes rolled damage.
+              </p>
+              <div class="characteristics" id="characteristics"></div>
+            </div>
+            <section id="levelCard" class="plain-card" aria-labelledby="levelTitle">
+              <p class="eyebrow">LEVEL &amp; EXPERIENCE</p>
+              <h2 id="levelTitle">Level 1</h2>
+              <p id="levelProgress"></p>
+              <div class="health-track xp-track" aria-hidden="true"><span id="xpFill"></span></div>
+              <button id="levelUp" class="primary-button" hidden>Level up to 2 →</button>
+              <p id="levelNote" class="small muted"></p>
+              <ul id="levelFeatures"></ul>
+              <label class="xp-field">Experience<input type="number" min="0" step="1" data-set="xp" id="xpInput"></label>
+            </section>
+            <div class="hero-grid">
+              <article class="plain-card">
+                <p class="eyebrow">YOUR KITS</p>
+                <h2 id="kitName">Shining Armor + Sniper</h2>
+                <p id="kitSummary"></p>
+                <label for="kitSelect">Change after a respite</label
+                ><select id="kitSelect">
+                  <option value="shining">Shining Armor + Sniper</option>
+                  <option value="panther">Panther + Sniper (Heelcutter)</option>
+                  <option value="mountain">
+                    Mountain + Sniper (Heelcutter)
+                  </option>
+                </select>
+              </article>
+              <article class="plain-card">
+                <p class="eyebrow">YOUR ANCESTRY</p>
+                <h2>Your ancestry: Memonek</h2>
+                <ul>
+                  <li>You can’t be surprised.</li>
+                  <li>Gain 1 surge when combat starts.</li>
+                  <li>
+                    Enemies can’t move through your space unless you allow it.
+                  </li>
+                  <li>
+                    Reduce falls by 2 squares. Count one size smaller when
+                    another creature tries to force move you.
+                  </li>
+                  <li>
+                    Edge on tests to read maps, schematics and other orderly
+                    documents. Treat unknown languages as a related one you know.
+                  </li>
+                </ul>
+              </article>
+            </div>
+            <section class="plain-card"><h2>Character choices</h2><ul id="savedChoices" class="saved-choices"></ul></section>
+          </section>
+          <footer class="page-footer">
+            An unofficial Draw Steel play companion. Draw Steel™ &amp; © MCDM
+            Productions LLC.<br />Rules are reminders; your table and the
+            Director resolve the situation.
+          </footer>
+        </main>
+        <aside id="sidePanel" class="side-panel" aria-label="Reactions, notes and rules">
+          <section id="reactionsPanel" aria-labelledby="reactionsTitle" hidden>
+            <h2 id="reactionsTitle" class="side-title">Reactions</h2>
               <div class="event-list">
                 <article>
                   <span class="event-icon">◎</span>
@@ -305,76 +366,8 @@
                 <p id="freeStrikeNumbers"></p>
                 <button class="text-button" data-rule="turns">Combat rules →</button>
               </details>
-              <div class="turn-footer">
-                <button id="endCombat" class="secondary">
-                  The encounter is over
-                </button>
-              </div>
-            </div>
-            <details class="journal">
-              <summary>What happened this encounter</summary>
-              <ol id="journal"></ol>
-            </details>
           </section>
-          <section id="heroView" hidden>
-            <div class="section-heading">
-              <p class="eyebrow">02 / MY HERO</p>
-              <h1>Aravinthaya</h1>
-              <p class="intro">
-                Level <span id="heroLevel">1</span> Memonek tactician · Vanguard
-              </p>
-            </div>
-            <div class="feature-card">
-              <h2>Your class: Tactician</h2>
-              <p>
-                Your Mark gives eligible allies an edge against one creature. You can spend Focus on heroic abilities and on benefits when that creature takes rolled damage.
-              </p>
-              <div class="characteristics" id="characteristics"></div>
-            </div>
-            <section id="levelCard" class="plain-card" aria-labelledby="levelTitle">
-              <p class="eyebrow">LEVEL &amp; EXPERIENCE</p>
-              <h2 id="levelTitle">Level 1</h2>
-              <p id="levelProgress"></p>
-              <div class="health-track xp-track" aria-hidden="true"><span id="xpFill"></span></div>
-              <button id="levelUp" class="primary-button" hidden>Level up to 2 →</button>
-              <p id="levelNote" class="small muted"></p>
-              <ul id="levelFeatures"></ul>
-              <label class="xp-field">Experience<input type="number" min="0" step="1" data-set="xp" id="xpInput"></label>
-            </section>
-            <div class="hero-grid">
-              <article class="plain-card">
-                <p class="eyebrow">YOUR KITS</p>
-                <h2 id="kitName">Shining Armor + Sniper</h2>
-                <p id="kitSummary"></p>
-                <label for="kitSelect">Change after a respite</label
-                ><select id="kitSelect">
-                  <option value="shining">Shining Armor + Sniper</option>
-                  <option value="panther">Panther + Sniper (Heelcutter)</option>
-                  <option value="mountain">
-                    Mountain + Sniper (Heelcutter)
-                  </option>
-                </select>
-              </article>
-              <article class="plain-card">
-                <p class="eyebrow">YOUR ANCESTRY</p>
-                <h2>Your ancestry: Memonek</h2>
-                <ul>
-                  <li>You can’t be surprised.</li>
-                  <li>Gain 1 surge when combat starts.</li>
-                  <li>
-                    Enemies can’t move through your space unless you allow it.
-                  </li>
-                  <li>
-                    Reduce falls by 2 squares. Count one size smaller when
-                    another creature tries to force move you.
-                  </li>
-                  <li>
-                    Edge on tests to read maps, schematics and other orderly
-                    documents. Treat unknown languages as a related one you know.
-                  </li>
-                </ul>
-              </article>
-            </div>
+          <section id="downtimePanel" aria-label="Notes and last encounter">
             <div class="plain-card">
               <h2>Notes for next time</h2>
               <textarea
@@ -386,34 +379,45 @@
               ></textarea
               ><button id="saveNotes" class="secondary">Save notes</button>
             </div>
-            <section class="plain-card"><h2>Campaign records</h2><div id="campaignFields"></div><div id="campaignLists"></div></section>
-            <section class="plain-card"><h2>Character choices in your backup</h2><ul id="savedChoices" class="saved-choices"></ul></section><section class="plain-card" id="backupRestore"><h2>Backups</h2>
-              <div class="backup-row"><button id="heroDownload" class="secondary" type="button">Download backup</button
-              ><input
-                id="restoreFile"
-                class="visually-hidden"
-                type="file"
-                accept=".json,application/json"
-              /><label class="file-button" for="restoreFile">Restore into&nbsp;<span id="restoreTarget">practice</span>…</label></div>
-              <button id="restoreSwitch" class="text-button" type="button">Restore into your saved hero instead</button>
-            </section>
-            <details class="rule-detail">
-              <summary>Resource adjustments</summary>
-              <div id="adjustments"></div>
+            <details class="journal">
+              <summary>What happened this encounter</summary>
+              <ol id="journal"></ol>
             </details>
           </section>
-          <section id="learnView" hidden>
-            <div class="section-heading"><p class="eyebrow">03 / LEARN</p><h1>Rules reference</h1><p class="rulebook-links"><b>Rulebooks:</b> <a href="https://drive.google.com/file/d/1ReDxIUZKHc8k20NJMQlFtkKNcyUmFhXv/view" target="_blank" rel="noopener">Heroes (PDF)</a> · <a href="https://drive.google.com/file/d/1Kg6oW9Qs-RkBX99aMeHqi2tO0JvAirDP/view" target="_blank" rel="noopener">Starter Rules (PDF)</a></p></div>
-            <section id="learn-rules"><label for="learnSearch">Find a rule or ability</label><input id="learnSearch" type="search" placeholder="Search e.g. charge, dying, Mark"><label for="learnScope">Show</label><select id="learnScope"><option value="all">All rules</option><option value="everyone">General rules</option><option value="hero">Your hero’s features</option></select><p id="ruleCount" role="status" class="small muted"></p><div id="ruleLibrary"></div></section>
+          <section id="learnView" aria-labelledby="rulesTitle" hidden>
+            <div class="side-head"><h2 id="rulesTitle" class="side-title">Rules</h2><button id="rulesClose" class="close" aria-label="Close rules">×</button></div>
+            <p class="rulebook-links"><b>Rulebooks:</b> <a href="https://drive.google.com/file/d/1ReDxIUZKHc8k20NJMQlFtkKNcyUmFhXv/view" target="_blank" rel="noopener">Heroes (PDF)</a> · <a href="https://drive.google.com/file/d/1Kg6oW9Qs-RkBX99aMeHqi2tO0JvAirDP/view" target="_blank" rel="noopener">Starter Rules (PDF)</a></p></p>
+                        <section id="learn-rules"><label for="learnSearch">Find a rule or ability</label><input id="learnSearch" type="search" placeholder="Search e.g. charge, dying, Mark"><label for="learnScope">Show</label><select id="learnScope"><option value="all">All rules</option><option value="everyone">General rules</option><option value="hero">Your hero’s features</option></select><p id="ruleCount" role="status" class="small muted"></p><div id="ruleLibrary"></div></section>
           </section>
-          <footer class="page-footer">
-            An unofficial Draw Steel play companion. Draw Steel™ &amp; © MCDM
-            Productions LLC.<br />Rules are reminders; your table and the
-            Director resolve the situation.
-          </footer>
-        </main>
+        </aside>
       </div>
     </div>
+    <dialog id="menuDialog" aria-labelledby="menuTitle">
+      <div class="dialog-header">
+        <p class="eyebrow">SETTINGS</p>
+        <button class="close" data-close aria-label="Close settings">×</button>
+      </div>
+      <h2 id="menuTitle">Hero and backups</h2>
+      <section class="menu-section">
+        <h3>Which hero</h3>
+        <p id="menuMode" class="small muted"></p>
+        <button id="switchMode" class="secondary" type="button">Use my saved hero</button>
+      </section>
+      <section class="menu-section" id="backupRestore">
+        <h3>Backups</h3>
+        <div class="backup-row"><button id="download" class="secondary" type="button">Download backup</button
+        ><input
+          id="restoreFile"
+          class="visually-hidden"
+          type="file"
+          accept=".json,application/json"
+        /><label class="file-button" for="restoreFile">Restore into&nbsp;<span id="restoreTarget">practice</span>…</label></div>
+      </section>
+      <section class="menu-section">
+        <h3>Corrections</h3>
+        <div id="adjustments"></div>
+      </section>
+    </dialog>
     <dialog id="actionDialog" aria-labelledby="actionTitle">
       <div class="dialog-header">
         <p class="eyebrow">YOUR NEXT MOVE</p>

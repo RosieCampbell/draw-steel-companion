@@ -1349,3 +1349,75 @@ body.has-quick-bar #notice { top: 62px; }
 
 .xp-field { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-weight: 600; }
 .xp-field input { width: 90px; margin: 0; }
+
+/* Three-column layout: hero rail | Play or Sheet | reactions, notes or rules */
+.app { max-width: 1520px; }
+.layout {
+  grid-template-columns: 240px minmax(0, 1fr) 340px;
+  gap: 40px;
+}
+.layout.no-side { grid-template-columns: 240px minmax(0, 1fr); }
+.side-panel {
+  align-self: start;
+  position: sticky;
+  top: 20px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+.side-panel[hidden] { display: none; }
+.side-title { font-size: 20px; margin: 0 0 6px; }
+.side-head { display: flex; justify-content: space-between; align-items: center; }
+.side-panel .event-list article { gap: 12px; padding: 16px 0; }
+.side-panel .event-icon { font-size: 20px; }
+.side-panel .event-list h3 { font-size: 15px; margin-bottom: 4px; }
+.side-panel .event-list p { font-size: 13px; margin-bottom: 10px; }
+.side-panel .plain-card { padding: 18px; }
+.side-panel .rulebook-links { font-size: 13px; }
+.side-panel .library-rule summary { flex-wrap: wrap; gap: 4px; }
+.play-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.combat-controls { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; }
+.combat-controls[hidden] { display: none; }
+.primary .nav-tool {
+  margin-left: auto;
+  min-width: 0;
+  color: var(--blue);
+}
+.primary .nav-tool span { margin: 0 4px 0 0; font-size: 16px; color: inherit; }
+.primary .nav-tool[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  height: 3px;
+  left: 0;
+  right: 0;
+  background: var(--blue);
+}
+.menu-button {
+  border: 1px solid var(--line);
+  background: none;
+  border-radius: 5px;
+  font-size: 20px;
+  line-height: 1;
+  padding: 6px 12px;
+  color: var(--blue);
+}
+.menu-button:hover { background: var(--pale); }
+.mode-note { display: flex; gap: 14px; align-items: center; }
+.mode-note[hidden] { display: none; }
+.mode-note .text-button { font-size: 12px; }
+.menu-section { border-top: 1px solid var(--line); padding: 14px 0; }
+.menu-section h3 { font-size: 14px; margin-bottom: 8px; }
+@media (max-width: 1100px) {
+  .layout, .layout.no-side { grid-template-columns: 220px minmax(0, 1fr); gap: 28px; }
+  .side-panel {
+    grid-column: 2;
+    position: static;
+    max-height: none;
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 20px 0 0;
+  }
+}
