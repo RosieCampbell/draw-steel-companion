@@ -250,15 +250,20 @@ test("the result recalculates as dice change and reopening a simple action has n
   p.click("#recordSimple");
   assert.equal(p.state().mark, "Ogre");
 });
-test("live mode requires explicit confirmation and preserves existing campaign data", async (t) => {
+test("switching to an existing saved hero is immediate and preserves campaign data", async (t) => {
   const s = D.fresh();
   s.stam = 15;
   s.vict = 4;
   s.projects = [{ n: "Map", p: 2, g: 9 }];
   const p = await page(t, { [LIVE]: JSON.stringify(s) });
+  assert.equal(p.q("#modeNote").hidden, false, "practice strip shows");
+  assert.equal(p.q("#restoreTarget").textContent, "practice");
   p.click("#switchMode");
-  assert.equal(p.q("#modeLabel").textContent, "Practice");
-  p.click("#confirmMode");
+  assert.equal(p.q("#modeLabel").textContent, "Live hero");
+  assert.equal(p.q("#utilityDialog").open, false, "no confirmation pop-up");
+  assert.equal(p.q("#modeNote").hidden, true);
+  assert.equal(p.q("#restoreTarget").textContent, "your saved hero");
+  assert.equal(p.q("#restoreSwitch").hidden, true);
   assert.equal(p.q("#stamina").value, "15");
   p.click("#start");
   assert.equal(p.state(LIVE).focus, 4);
@@ -1164,4 +1169,42 @@ test("table usability: cards show damage, choosing an action starts the turn, an
   assert.equal(p.q("#qbSurges").textContent, "1");
   assert.equal(p.q("#qbRound").textContent, "1");
   assert.match(p.q("#modeNote").className, /practice/);
+});
+
+test("plain UI: new-hero warning, start button shows Focus, no end-of-turn pop-up without saves, applied modifiers listed", async (t) => {
+  const hero = D.fresh();
+  hero.vict = 3;
+  const p = await page(t, { [PRACTICE]: JSON.stringify(hero) });
+  // Starting a brand-new saved hero still warns
+  p.click("#switchMode");
+  assert.equal(p.q("#utilityDialog").open, true);
+  assert.match(p.q("#utilityBody").textContent, /starts a new hero/);
+  p.click("#utilityDialog [data-close]");
+  assert.equal(p.q("#modeLabel").textContent, "Practice");
+  assert.match(p.q("#start").textContent, /3 Focus, 1 surge/);
+  p.click("#start");
+  p.click("#beginTurn");
+  p.click('[data-action="mark"]');
+  p.fill("#target", "Ogre");
+  p.click("#recordSimple");
+  assert.match(p.q("#notice").textContent, /^Mark a foe recorded\.$/);
+  p.click('[data-action="patient"]');
+  assert.equal(p.q("#markEdgeRow").hidden, false, "target prefilled with the Mark");
+  p.fill("#target", "Goblin");
+  assert.equal(p.q("#markEdgeRow").hidden, true, "not the Mark: no Mark edge option");
+  p.fill("#target", "Ogre");
+  p.fill("#die1", "5");
+  p.fill("#die2", "4");
+  assert.match(p.q("#rollResult").textContent, /Included: Mark edge/);
+  assert.match(p.q("#recordRoll").textContent, /Record Patient Shot/);
+  p.click("#recordRoll");
+  assert.equal(p.q("#notice").textContent, "Patient Shot recorded.");
+  p.click("#endTurn");
+  assert.equal(p.q("#utilityDialog").open, false, "no pop-up without save-ends conditions");
+  assert.equal(p.state().guide.phase, "watch");
+  // XP is edited in the Level card
+  const xp = p.q("#xpInput");
+  xp.value = "9";
+  xp.dispatchEvent(new p.w.Event("change", { bubbles: true }));
+  assert.equal(p.state().xp, 9);
 });
