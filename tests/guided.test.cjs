@@ -855,7 +855,7 @@ test("level-up through My Hero: headers, Stamina and Learn update, and Undo rest
   assert.equal(p.q("#railLevel").textContent, "2");
   assert.equal(p.q("#heroLevel").textContent, "2");
   assert.equal(p.q("#maxStamina").textContent, "42");
-  assert.match(p.q("#tempStamina").textContent, /Winded at 21 · Recovery value 14/);
+  assert.match(p.q("#tempStamina").textContent, /^Winded at 21$/);
   assert.match(p.q("#levelFeatures").textContent, /Level 2 · Melee Superiority, Squad! On Me!, perk: Spot the Tell/);
   assert.equal(p.q("#levelUp").hidden, true);
   assert.equal(p.q("#levelReady").hidden, true);
@@ -1019,7 +1019,8 @@ test("My Hero groups chosen heroic abilities apart from class features, kit abil
     "Perks: Expert Sage, Lie Detector",
   ]);
   assert.equal(rows[4], "Titles: Monster Bane: Beast Bane");
-  assert.match(rows[5], /^Skills: Strategy, Timescape, Gamble/);
+  const groups = [...p.q("#savedChoices .skill-groups").querySelectorAll("div")].map((d) => d.querySelector("dt").textContent + ": " + d.querySelector("dd").textContent);
+  assert.deepEqual(groups, ["Exploration: Navigate, Gymnastics", "Interpersonal: Gamble, Lead, Flirt", "Intrigue: Alertness", "Lore: Strategy, Timescape, Rumors"]);
   assert.match(rows[6], /^Languages: Axiomatic/);
 });
 

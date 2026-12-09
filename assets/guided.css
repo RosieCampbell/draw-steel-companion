@@ -1421,3 +1421,8 @@ body.has-quick-bar #notice { top: 62px; }
     padding: 20px 0 0;
   }
 }
+.skill-groups { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 6px 0 0; }
+.skill-groups > div { display: contents; }
+.skill-groups dt { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+.skill-groups dd { margin: 0; }
+.stamina-extras { display: flex; flex-direction: row; gap: 18px; flex-wrap: wrap; }

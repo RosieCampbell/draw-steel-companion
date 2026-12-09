@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261209-columns" />
-    <script defer src="assets/guided-engine.js?v=20261209-columns"></script>
-    <script defer src="assets/guided-learning.js?v=20261209-columns"></script>
-    <script defer src="assets/guided.js?v=20261209-columns"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-skills" />
+    <script defer src="assets/guided-engine.js?v=20261209-skills"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-skills"></script>
+    <script defer src="assets/guided.js?v=20261209-skills"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -92,10 +92,10 @@
             <div class="health-track"><span id="healthFill"></span></div>
             <p id="tempStamina" class="small muted"></p>
             <div class="quick-controls" aria-label="Stamina shortcuts"><button data-quick-damage="5" aria-label="Take 5 damage">−5</button><button data-quick-damage="1" aria-label="Take 1 damage">−1</button><button data-quick-heal="1" aria-label="Heal 1 Stamina">+1</button><button data-quick-heal="5" aria-label="Heal 5 Stamina">+5</button></div>
-            <div class="stamina-extras"><button class="text-button" data-stamina-extra="temp">Add temporary Stamina</button><button class="text-button" data-stamina-extra="loss">Record bleeding</button></div>
+            <div class="stamina-extras"><button class="text-button" data-stamina-extra="temp" aria-label="Add temporary Stamina">+ Temporary</button><button class="text-button" data-stamina-extra="loss" aria-label="Record bleeding">Bleeding</button></div>
           </div>
           <section class="rail-recoveries" aria-label="Recoveries">
-            <label for="railRecoveries">Recoveries remaining</label>
+            <label for="railRecoveries">Recoveries</label>
             <div class="inline-counter"><button data-adjust="rec" data-delta="-1" aria-label="Decrease Recoveries">−</button><input id="railRecoveries" data-set="rec" type="number" min="0" max="10" aria-label="Recoveries remaining" class="editable-stat"><button data-adjust="rec" data-delta="1" aria-label="Increase Recoveries">+</button></div>
             <p id="railRecoveryValue" class="small muted"></p>
             <button id="grantedRecovery" class="text-button">Spend via an ability</button>
@@ -133,7 +133,6 @@
           <div id="lastingBox" class="lasting" hidden>
             <span class="eyebrow">Lasting effects</span>
             <ul id="lastingList"></ul>
-            <p class="small muted">Until the encounter ends or you are dying.</p>
           </div>
           <section id="commandBox" class="rail-recoveries" aria-label="Command" hidden>
             <label for="railCommand">Command</label>
@@ -145,7 +144,7 @@
               ><span class="condition-tools"><button id="shakeOff" class="text-button" hidden>Shake It Off</button><button id="conditionOpen" class="text-button">Manage</button></span>
             </div>
             <div id="conditionsList">
-              <p class="small muted">Nothing holding you back.</p>
+              <p class="small muted">None</p>
             </div>
           </div>
           <div class="rail-footer">
@@ -308,10 +307,7 @@
                   <span class="event-icon">◎</span>
                   <div>
                     <h3>Someone damaged your Mark</h3>
-                    <p>
-                      First time this round? Gain <span class="mark-focus">1</span> Focus. On any qualifying
-                      hit, you may also spend 1 Focus for a Mark benefit.
-                    </p>
+                    <p>First hit each round: +<span class="mark-focus">1</span> Focus. Any hit: spend 1 Focus for a benefit.</p>
                     <div class="button-row">
                       <button id="markHit" class="secondary">
                         First hit · gain <span class="mark-focus">1</span> Focus</button
@@ -326,10 +322,7 @@
                   <span class="event-icon">✦</span>
                   <div>
                     <h3>An ally used a heroic ability</h3>
-                    <p>
-                      If they’re within 10 squares, gain 1 Focus the first time
-                      this happens each round.
-                    </p>
+                    <p>Within 10 squares, first time each round: +1 Focus.</p>
                     <button id="allyHeroic" class="secondary">
                       Confirm · gain 1 Focus</button
                     ><small id="allyStatus"></small>
@@ -340,10 +333,7 @@
                   <span class="event-icon">↗</span>
                   <div>
                     <h3>A creature damages you or an ally within 2 squares</h3>
-                    <p>
-                      With Parry, shift 1 square. If the target is you, or you
-                      end next to them, they take half the damage.
-                    </p>
+                    <p>Shift 1. If the target is you, or you end next to them, they take half damage.</p>
                     <button id="parry" class="secondary">
                       Use Parry</button
                     ><small id="parryStatus"></small>

@@ -230,12 +230,13 @@
             ? "Winded"
             : "Steady";
     $("#tempStamina").textContent = state.temp
-      ? state.temp + " temporary Stamina · absorbs damage first"
-      : "Winded at " + v.wind + " · Recovery value " + v.heal;
+      ? "+" + state.temp + " temporary Stamina"
+      : "Winded at " + v.wind;
     $("#focus").value = state.focus;
     $("#surges").value = state.surge;
     $('#railRecoveries').value = state.rec;
-    $('#railRecoveryValue').textContent = 'Each restores '+v.heal+' Stamina · maximum 10';
+    $('#railRecoveryValue').textContent = '+'+v.heal+' Stamina each';
+    $('#grantedRecovery').hidden = state.rec < 1 || state.stam >= v.max || state.stam <= -v.wind;
     explainDisabled(
       $('#grantedRecovery'),
       state.rec < 1
@@ -253,7 +254,7 @@
       conditions.push("Bleeding");
     if (!conditions.length)
       $("#conditionsList").innerHTML =
-        '<p class="small muted">No active conditions.</p>';
+        '<p class="small muted">None</p>';
     for (const name of conditions) {
       const el = document.createElement("div");
       el.className = "condition-chip";
@@ -426,7 +427,7 @@
         ? "Dazed: triggered actions are unavailable."
         : state.conds.Slowed
           ? "Slowed: you can’t shift, but it still halves damage to you or an adjacent ally."
-          : "Uses your one triggered action for the round.";
+          : "";
     $("#freeStrikeNumbers").textContent =
       "Your melee free strike: 2d10 + " + c.Might + " Might; damage " + D.damage(state, "freestrike").join(" / ") + ".";
     $("#oppSuperiority").hidden = !D.hasAbility(state, "Melee Superiority");
@@ -464,18 +465,14 @@
     $("#kitSummary").textContent =
       "Stamina " +
       v.max +
-      " (level " + v.level + ")" +
       " · Stability " +
       k.stability +
-      " · Speed 6 · Disengage shift 2." +
-      (["mountain","panther"].includes(state.kit2)
-        ? " Melee damage includes your campaign’s Heelcutter +1."
-        : "");
+      " · Speed 6 · Disengage 2";
     $("#kitSelect").value = state.kit2;
     $("#kitSelect").disabled = state.inCombat;
     $('label[for="kitSelect"]').textContent = state.inCombat
-      ? "Change after a respite — locked during combat"
-      : "Change after a respite";
+      ? "Kit · locked during combat"
+      : "Kit";
     if (document.activeElement !== $("#notes")) $("#notes").value = g.notes;
     $("#adjustments").innerHTML = ["focus", "surge", "rec", "vict", "tok"]
       .map(
@@ -565,6 +562,22 @@
         chosen.push(name + " (" + c + " Focus" + (l ? ", level " + l : "") + ")");
       else features.push(name);
     }
+    const skillRows = () => {
+      const groups = Object.entries(D.SKILLS)
+        .map(([group, list]) => [group, ch.skills.filter((n) => list.includes(n))])
+        .filter(([, list]) => list.length);
+      const other = ch.skills.filter((n) => !Object.values(D.SKILLS).flat().includes(n));
+      if (other.length) groups.push(["Other", other]);
+      return (
+        '<li><b>Skills:</b>' +
+        (groups.length
+          ? '<dl class="skill-groups">' +
+            groups.map(([g, list]) => "<div><dt>" + g + "</dt><dd>" + escapeText(list.join(", ")) + "</dd></div>").join("") +
+            "</dl>"
+          : " none yet") +
+        "</li>"
+      );
+    };
     const a = D.abilities(state),
       row = (label, items) =>
         "<li><b>" + label + ":</b> " + escapeText(items.length ? items.join(", ") : "none yet") + "</li>";
@@ -574,7 +587,7 @@
       row("Class and doctrine features", features) +
       row("Perks", ch.perks) +
       row("Titles", ch.titles) +
-      row("Skills", ch.skills) +
+      skillRows() +
       row("Languages", ch.languages);
   }
   function triggerDialog(id) {
@@ -967,12 +980,12 @@
       if (commit(event)) notice(state.guide.log[0]);
     };
   $('#grantedRecovery').onclick = () => {
-    utility('Spend a Recovery granted by an ability', detail('When an ally’s ability lets you spend a Recovery. Doesn’t use your maneuver.') + '<button id="confirmGrantedRecovery" class="primary-button">Spend 1 Recovery · +'+D.vitals(state).heal+' Stamina</button>');
+    utility('Spend a Recovery granted by an ability', detail('Doesn’t use your maneuver.') + '<button id="confirmGrantedRecovery" class="primary-button">Spend 1 Recovery · +'+D.vitals(state).heal+' Stamina</button>');
     $('#confirmGrantedRecovery').onclick = () => {if(commit({type:'grantedRecovery'}))$('#utilityDialog').close();};
   };
   $('#respite').onclick = () => {
-    utility('Complete a respite', detail('Confirm that your hero has completed 24 uninterrupted hours of rest. This restores all Stamina and Recoveries and converts your '+state.vict+' Victories to XP. Ending a fight alone is not a respite. Resolve your respite activity and any lasting effects with the Director.') + '<button id="confirmRespite" class="primary-button">Record completed respite</button>');
-    $('#confirmRespite').onclick = () => { if(commit({type:'respite'})){ $('#utilityDialog').close(); const p=D.progress(state); notice(p.ready&&p.supported?'Respite recorded. You have '+state.xp+' XP: level up on the Sheet.':'Respite recorded. Change kits on the Sheet if needed.'); } };
+    utility('Complete a respite', detail('24 hours of rest. Restores Stamina and Recoveries; '+state.vict+' Victories become '+state.vict+' XP.') + '<button id="confirmRespite" class="primary-button">Record completed respite</button>');
+    $('#confirmRespite').onclick = () => { if(commit({type:'respite'})){ $('#utilityDialog').close(); const p=D.progress(state); notice(p.ready&&p.supported?'Respite recorded. You have '+state.xp+' XP: level up on the Sheet.':'Respite recorded.'); } };
   };
   $("#endTurn").onclick = endTurn;
   $("#levelUp").onclick = levelUpDialog;
@@ -1021,7 +1034,7 @@
   };
   $("#extraAction").onclick = () => {
     utility(
-      "An extra action or a correction.",
+      "Extra action",
         '<p><b>Trade your main action</b></p><div class="button-row"><button class="secondary" data-trade="maneuver">Main → maneuver</button><button class="secondary" data-trade="move">Main → move</button></div><p><b>A rule granted an extra action, or a correction</b></p><div class="button-row">' +
         ["main", "maneuver", "move"]
           .map(
@@ -1058,10 +1071,7 @@
   $("#markPerk").onclick = () => {
     utility(
       "Mark benefit · Your class",
-      detail(
-        "Confirm you or an ally dealt rolled damage to your Mark with an ability. Choose one benefit for that hit:",
-      ) +
-        '<ul><li>Deal ' + 2 * D.characteristics(state).Reason + ' extra damage.</li><li>The attacker may spend one of their own Recoveries.</li><li>The attacker may shift up to ' + D.characteristics(state).Reason + ' squares.</li><li>Only on your own melee hit: taunt the target until the end of its next turn.</li></ul><p>The attacker records their own healing or movement. This spends 1 Focus and does not use your regular triggered action.</p><button id="confirmPerk" class="primary-button">Confirm a benefit · spend 1 Focus</button>',
+        '<ul><li>Deal ' + 2 * D.characteristics(state).Reason + ' extra damage.</li><li>The attacker may spend one of their own Recoveries.</li><li>The attacker may shift up to ' + D.characteristics(state).Reason + ' squares.</li><li>Only on your own melee hit: taunt the target until the end of its next turn.</li></ul><button id="confirmPerk" class="primary-button">Confirm a benefit · spend 1 Focus</button>',
     );
     $("#confirmPerk").onclick = () => {
       if (commit({ type: "perk" })) $("#utilityDialog").close();
