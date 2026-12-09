@@ -54,13 +54,22 @@ Learn links to the player's private Google Drive copies of Heroes and the Starte
 
 ## Levelling up (December 2026)
 
-Saves now store a `level`. Saves and backups without one load as level 1. My Hero has a Level & Experience card. It shows XP against the Heroic Advancement thresholds (Heroes: level 2 at 16 XP, then every 16 XP up to level 10 at 144). Once XP reaches the next threshold outside combat, **Level up** opens a dialog for the level-2 Tactician choices. You pick a perk (exploration, interpersonal or intrigue) and one 2nd-level Vanguard ability. The level-up also records Melee Superiority. Undo reverses the whole level-up.
+Saves now store a `level`. Saves and backups without one load as level 1. My Hero has a Level & Experience card. It shows XP against the Heroic Advancement thresholds (Heroes: level 2 at 16 XP, then every 16 XP up to level 10 at 144). Once XP reaches the next threshold outside combat, **Level up** opens a dialog for that level's Tactician (Vanguard) features. It lists what you gain and asks for that level's choices: a perk at 2, 4, 6, 8 and 10, a skill at 4, 7 and 10, and a heroic ability at 2, 3, 5, 6, 8 and 9. Undo reverses the whole level-up. Each choice is stored in `characterChoices.advances`, and the perks, skills and abilities lists are updated too.
 
-Max Stamina is derived as 21 + 9 per level after 1st + the kit's first-echelon bonus (Shining Armor 12, Mountain 9, Panther 6). Winded and Recovery value follow it. At level 2 that gives Shining Armor 42 / 21 / 14. The sidebar and My Hero headers show the stored level.
+Numbers that follow the level:
+- **Stamina:** 21 + 9 per level after 1st + the kit's Stamina bonus once per echelon (levels 1–3, 4–6, 7–9, 10). Winded and Recovery value follow it. Shining Armor: 33, 42, 51, 72 … 150 at level 10.
+- **Characteristics:** Might and Reason 3 at level 4. Every characteristic +1 (max 4) at level 7. Might and Reason 5 at level 10.
+- **What follows Might and Reason:** all damage, the power-roll bonus, surge damage, potencies, and the Mark and Parry numbers.
+- **Focus:** +3 per turn at level 7, +4 at level 10. Mark damage gives +2 Focus from level 4.
+- **Kit attacks** (Patient Shot, the melee kit signature, free strikes):
+  - Level 4: the roller adds an edge.
+  - Level 6: it cancels one bane.
+  - Level 9: an automatic tier 3.
 
-Level-2 features in play:
-- **Melee Superiority**: Other turns shows its Mark benefit (2 Focus, free triggered action, melee free strike when the Mark moves or shifts in reach). The opportunity-attack note adds the speed-0 effect. Learn has an entry.
-- **Squad! On Me!** (if chosen): an action card (maneuver, 5 Focus) that adds your 2 surges.
-- **No Dying on My Watch** (if chosen): an Other turns entry that spends 5 Focus and the triggered action, with a Learn entry. The player rolls; the dialog lists the potency thresholds.
+Features in play:
+- **My turn:** the chosen heroic abilities are action cards. Strikes roll with your numbers. Encounter-long effects (the 7-Focus maneuvers, That One Is Mine!) appear under **Lasting effects** in the sidebar. They clear when the encounter ends or you are dying.
+- **Other turns:** Out of Position, Melee Superiority, See Your Enemies Driven Before You, No Dying on My Watch, Instant Retaliation and Finish Them! each have an entry. Each entry checks Focus, Mark, Dazed and the triggered action.
+- **Sidebar:** Shake It Off (level 5) sits next to Conditions. Command (level 10) has its own counter and grows at each respite.
+- **Learn reference only:** features with no tracker effect, such as Seize the Initiative, Tactical Offensive, Shock and Awe and Warmaster, are Learn entries.
 
-Only level 2 can be recorded. At 32+ XP the card says level 3 isn't built yet. The older legacy sheet does not preserve `level` or the recorded perks.
+Limits: the app records the outcome. Allies' effects, positions and the Director's rulings stay at the table. Command's tier changes are applied by spending it manually. The older legacy sheet does not preserve `level` or the level choices.

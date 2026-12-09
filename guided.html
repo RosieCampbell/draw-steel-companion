@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261208-levelup" />
-    <script defer src="assets/guided-engine.js?v=20261208-levelup"></script>
-    <script defer src="assets/guided-learning.js?v=20261208-levelup"></script>
-    <script defer src="assets/guided.js?v=20261208-levelup"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261208-levels" />
+    <script defer src="assets/guided-engine.js?v=20261208-levels"></script>
+    <script defer src="assets/guided-learning.js?v=20261208-levels"></script>
+    <script defer src="assets/guided.js?v=20261208-levels"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -126,10 +126,20 @@
             ><strong id="markName">No one yet</strong>
             <p class="small muted">Your Tactician Mark applies to this creature.</p>
           </div>
+          <div id="lastingBox" class="lasting" hidden>
+            <span class="eyebrow">Lasting effects</span>
+            <ul id="lastingList"></ul>
+            <p class="small muted">Until the encounter ends or you are dying.</p>
+          </div>
+          <section id="commandBox" class="rail-recoveries" aria-label="Command" hidden>
+            <label for="railCommand">Command</label>
+            <div class="inline-counter"><button data-adjust="command" data-delta="-1" aria-label="Decrease Command">−</button><input id="railCommand" data-set="command" type="number" min="0" aria-label="Command" class="editable-stat"><button data-adjust="command" data-delta="1" aria-label="Increase Command">+</button></div>
+            <p class="small muted">Gained at each respite, equal to the XP gained.</p>
+          </section>
           <div class="conditions">
             <div class="stat-label">
               <span class="eyebrow">Conditions</span
-              ><button id="conditionOpen" class="text-button">Manage</button>
+              ><span class="condition-tools"><button id="shakeOff" class="text-button" hidden>Shake It Off</button><button id="conditionOpen" class="text-button">Manage</button></span>
             </div>
             <div id="conditionsList">
               <p class="small muted">Nothing holding you back.</p>
@@ -205,10 +215,10 @@
               <div id="turnStartCard" class="callout">
                 <p>
                   <b>Start your turn</b><br />Record its start to gain
-                  2 Focus.
+                  <span class="turn-focus">2</span> Focus.
                 </p>
                 <button id="beginTurn" class="primary-button">
-                  Begin my turn · +2 Focus
+                  Begin my turn · +<span class="turn-focus">2</span> Focus
                 </button>
               </div>
               <div
@@ -251,7 +261,7 @@
                 <p>Confirm an event below when it happens at the table.</p>
                 <div class="button-row">
                   <button id="watchBeginTurn" class="primary-button">
-                    It’s my turn · +2 Focus</button
+                    It’s my turn · +<span class="turn-focus">2</span> Focus</button
                   ><button id="nextRound" class="secondary">
                     Start next round
                   </button>
@@ -263,12 +273,12 @@
                   <div>
                     <h3>Someone damaged your Mark</h3>
                     <p>
-                      First time this round? Gain 1 Focus. On any qualifying
+                      First time this round? Gain <span class="mark-focus">1</span> Focus. On any qualifying
                       hit, you may also spend 1 Focus for a Mark benefit.
                     </p>
                     <div class="button-row">
                       <button id="markHit" class="secondary">
-                        First hit · gain 1 Focus</button
+                        First hit · gain <span class="mark-focus">1</span> Focus</button
                       ><button id="markPerk" class="text-button">
                         Choose a Mark benefit →
                       </button>
@@ -289,34 +299,7 @@
                     ><small id="allyStatus"></small>
                   </div>
                 </article>
-                <article id="superiorityCard" hidden>
-                  <span class="event-icon">⛉</span>
-                  <div>
-                    <h3>Your Mark tries to move or shift within your melee reach</h3>
-                    <p>
-                      Melee Superiority: spend 2 Focus to make a melee free
-                      strike against it. A free triggered action; it doesn’t
-                      use Parry’s triggered action.
-                    </p>
-                    <button id="superiority" class="secondary">
-                      Free strike · spend 2 Focus</button
-                    ><small id="superiorityStatus"></small>
-                  </div>
-                </article>
-                <article id="noDyingCard" hidden>
-                  <span class="event-icon">✚</span>
-                  <div>
-                    <h3>An enemy within 5 squares damages an ally</h3>
-                    <p>
-                      No Dying on My Watch: rush to the ally. They can spend a
-                      Recovery and gain temporary Stamina; the enemy may be
-                      frightened of them.
-                    </p>
-                    <button id="noDying" class="secondary">
-                      Use No Dying on My Watch · 5 Focus</button
-                    ><small id="noDyingStatus"></small>
-                  </div>
-                </article>
+                <div id="featureEvents" class="feature-events"></div>
                 <article>
                   <span class="event-icon">↗</span>
                   <div>
@@ -375,13 +358,7 @@
               <p>
                 Your Mark gives eligible allies an edge against one creature. You can spend Focus on heroic abilities and on benefits when that creature takes rolled damage.
               </p>
-              <div class="characteristics">
-                <span>Might <b>+2</b></span
-                ><span>Agility <b>−1</b></span
-                ><span>Reason <b>+2</b></span
-                ><span>Intuition <b>−1</b></span
-                ><span>Presence <b>+2</b></span>
-              </div>
+              <div class="characteristics" id="characteristics"></div>
               <p class="small">
                 Your attacks use Might. Your Reason sets the strength of your
                 Mark benefits and potencies.

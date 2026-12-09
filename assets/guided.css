@@ -1188,3 +1188,7 @@ button .why {
   display: block;
 }
 .level-choice input[type="radio"] { width:18px; flex:0 0 18px; margin:2px 0 0; }
+.feature-events { display: contents; }
+.lasting { border-top: 1px solid var(--line); padding: 12px 0; }
+.lasting ul { margin: 6px 0; padding-left: 18px; }
+.condition-tools { display: flex; gap: 14px; }

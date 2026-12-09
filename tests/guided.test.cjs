@@ -430,13 +430,13 @@ test('"Show all" lists every ability card except the creative prompt', async (t)
 
 test("Free Strike resolves melee by kit and bow at 4/6/12 with the adjacent bane", () => {
   let s = D.apply(D.apply(D.fresh(), { type: "start" }), { type: "turn" });
-  assert.deepEqual(D.abilities(s).freestrike.damage, [6, 9, 11]);
+  assert.deepEqual(D.damage(s, "freestrike"), [6, 9, 11]);
   const roll = { d1: 5, d2: 5, edges: 0, banes: 0, surges: 0, target: "Goblin", confirm: true, markEffect: false };
   assert.equal(D.rollResult(s, "freestrike", roll).damage, 9);
   assert.equal(D.rollResult(s, "freestrike", { ...roll, ranged: true }).damage, 6);
   assert.equal(D.rollResult(s, "freestrike", { ...roll, ranged: true, adjacent: true }).damage, 4);
   let p = D.apply(D.fresh(), { type: "kit", kit: "panther" });
-  assert.deepEqual(D.abilities(p).freestrike.damage, [5, 8, 14]);
+  assert.deepEqual(D.damage(p, "freestrike"), [5, 8, 14]);
 });
 
 test("party data lists each ally with two signature options and a best-use hint", () => {
@@ -550,20 +550,52 @@ test("Vanguard shows in the page, Parry is recordable in Other turns, and Learn 
   assert.match(p.q("#rule-parry").textContent, /Your subclass · Vanguard/);
 });
 
-test("saves without a level or perks load as level 1 with level-1 Stamina", () => {
+// Choices used to level Aravinthaya from 2 to 10 in these tests.
+const PICKS = {
+  2: { perk: "Teamwork", ability: "Squad! On Me!" },
+  3: { ability: "Hit ’Em Hard!" },
+  4: { perk: "Linguist", skill: "History" },
+  5: { ability: "Win This Day!" },
+  6: { perk: "Lie Detector", ability: "To Me Squad!" },
+  7: { skill: "Intimidate" },
+  8: { perk: "Polymath", ability: "I’ll Open and You’ll Close" },
+  9: { ability: "That One Is Mine!" },
+  10: { perk: "Brawny", skill: "Monsters" },
+};
+function levelTo(level, picks = PICKS, s = D.fresh()) {
+  for (let l = (s.level || 1) + 1; l <= level; l++) {
+    s.xp = Math.max(s.xp, D.XP_LEVELS[l - 1]);
+    s = D.apply(s, { type: "levelUp", ...picks[l] });
+  }
+  return s;
+}
+const fight = (s) => {
+  s = D.apply(D.apply(s, { type: "start" }), { type: "turn" });
+  s.focus = 20;
+  s.mark = "Ogre";
+  return s;
+};
+
+test("saves without a level, perks or level history load as level 1 with level-1 numbers", () => {
   const old = JSON.parse(JSON.stringify(D.fresh()));
-  delete old.level;
+  for (const k of ["level", "command", "lasting"]) delete old[k];
   delete old.characterChoices.perks;
+  delete old.characterChoices.advances;
   old.xp = 11;
   const s = D.validate(old);
   assert.equal(s.level, 1);
+  assert.equal(s.command, 0);
+  assert.deepEqual(s.lasting, []);
   assert.deepEqual(s.characterChoices.perks, []);
+  assert.deepEqual(s.characterChoices.advances, []);
   assert.deepEqual(D.vitals(s), { max: 33, wind: 16, heal: 11, level: 1 });
   for (const [kit, max, wind, heal] of [["panther", 27, 13, 9], ["mountain", 30, 15, 10]])
     assert.deepEqual(D.vitals({ ...s, kit2: kit }), { max, wind, heal, level: 1 });
+  assert.deepEqual(D.characteristics(s), { Might: 2, Agility: -1, Reason: 2, Intuition: -1, Presence: 2 });
   assert.throws(() => D.validate({ ...old, level: 0 }), /level/);
   assert.throws(() => D.validate({ ...old, level: 11 }), /level/);
   assert.throws(() => D.validate({ ...old, level: "2" }));
+  assert.throws(() => D.validate({ ...old, lasting: [5] }), /lasting/);
 });
 
 test("XP thresholds follow Heroic Advancement: 16 for level 2, then every 16 to 144", () => {
@@ -573,14 +605,15 @@ test("XP thresholds follow Heroic Advancement: 16 for level 2, then every 16 to 
   assert.deepEqual(D.progress(s), { level: 1, next: 2, needed: 16, toGo: 1, ready: false, supported: true });
   s.xp = 16;
   assert.equal(D.progress(s).ready, true);
-  s.level = 2;
-  s.xp = 32;
-  assert.deepEqual(D.progress(s), { level: 2, next: 3, needed: 32, toGo: 0, ready: true, supported: false });
+  s.level = 9;
+  s.xp = 144;
+  assert.deepEqual(D.progress(s), { level: 9, next: 10, needed: 144, toGo: 0, ready: true, supported: true });
   s.level = 10;
   assert.equal(D.progress(s).next, null);
+  assert.throws(() => D.apply(s, { type: "levelUp" }), /already level 10/);
 });
 
-test("level 2 adds 9 Stamina, records the perk and Vanguard choices, and is refused early, in combat or beyond level 2", () => {
+test("each level up checks XP, combat and that level's choices", () => {
   let s = D.fresh();
   s.xp = 15;
   const event = { type: "levelUp", perk: "Lie Detector", ability: "No Dying on My Watch" };
@@ -588,70 +621,166 @@ test("level 2 adds 9 Stamina, records the perk and Vanguard choices, and is refu
   s.xp = 16;
   assert.throws(() => D.apply(D.apply(s, { type: "start" }), event), /combat/);
   assert.throws(() => D.apply(s, { ...event, perk: " " }), /perk/);
-  assert.throws(() => D.apply(s, { ...event, ability: "Fog of War" }), /Vanguard ability/);
+  assert.throws(() => D.apply(s, { ...event, perk: "Linguist" }), /exploration, interpersonal, intrigue/);
+  assert.throws(() => D.apply(s, { ...event, ability: "Fog of War" }), /2nd-level Vanguard ability/);
   s.stam = 30;
   const up = D.apply(s, event);
   assert.equal(up.level, 2);
   assert.equal(up.stam, 39);
-  assert.deepEqual(D.vitals(up), { max: 42, wind: 21, heal: 14, level: 2 });
-  assert.deepEqual(D.vitals({ ...up, kit2: "panther" }), { max: 36, wind: 18, heal: 12, level: 2 });
-  assert.deepEqual(D.vitals({ ...up, kit2: "mountain" }), { max: 39, wind: 19, heal: 13, level: 2 });
-  assert.deepEqual(up.characterChoices.perks, ["Lie Detector"]);
-  assert.ok(up.characterChoices.abilities.includes("Melee Superiority"));
-  assert.ok(up.characterChoices.abilities.includes("No Dying on My Watch"));
   assert.equal(s.level, 1, "apply does not mutate the previous state");
-  up.xp = 40;
-  assert.throws(() => D.apply(up, event), /up to 2/);
-  // The new maximum is used by healing, Recoveries and the round trip through a backup
-  let r = D.apply(up, { type: "respite" });
-  assert.equal(r.stam, 42);
-  r = D.validate(JSON.parse(JSON.stringify(r)));
-  assert.equal(r.level, 2);
-  assert.equal(r.stam, 42);
-  r.stam = 20;
-  assert.equal(D.apply(r, { type: "recovery" }).stam, 34);
+  assert.deepEqual(up.characterChoices.advances, [{ level: 2, perk: "Lie Detector", ability: "No Dying on My Watch" }]);
+  // Level 4 may take any perk, plus a new skill
+  let four = levelTo(3, PICKS, up);
+  assert.throws(() => D.apply({ ...four, xp: 48 }, { type: "levelUp", perk: "Lie Detector", skill: "History" }), /already have Lie Detector/);
+  assert.throws(() => D.apply({ ...four, xp: 48 }, { type: "levelUp", perk: "Linguist", skill: "Strategy" }), /already have the Strategy skill/);
+  four = D.apply({ ...four, xp: 48 }, { type: "levelUp", perk: "Linguist", skill: "History" });
+  assert.ok(four.characterChoices.skills.includes("History"));
+  assert.ok(four.characterChoices.perks.includes("Linguist"));
 });
 
-test("Melee Superiority and the chosen 2nd-level ability work only after level 2", () => {
-  let s = start();
-  s.focus = 6;
-  s.mark = "Ogre";
-  assert.throws(() => D.apply(s, { type: "superiority" }), /2nd-level/);
-  assert.equal(D.abilities(s).onme, undefined);
-  const leveled = (ability) => {
-    const base = D.fresh();
-    base.xp = 16;
-    let t = D.apply(base, { type: "levelUp", perk: "Teamwork", ability });
-    t = D.apply(D.apply(t, { type: "start" }), { type: "turn" });
-    t.focus = 6;
-    t.mark = "Ogre";
-    return t;
+test("Stamina, characteristics, Focus and damage follow the level and echelon", () => {
+  const expected = {
+    1: [33, 16, 11, 2, 2, 1, [5, 8, 15]],
+    2: [42, 21, 14, 2, 2, 1, [5, 8, 15]],
+    3: [51, 25, 17, 2, 2, 1, [5, 8, 15]],
+    4: [72, 36, 24, 3, 2, 2, [6, 9, 16]],
+    6: [90, 45, 30, 3, 2, 2, [6, 9, 16]],
+    7: [111, 55, 37, 4, 3, 2, [7, 10, 17]],
+    9: [129, 64, 43, 4, 3, 2, [7, 10, 17]],
+    10: [150, 75, 50, 5, 4, 2, [8, 11, 18]],
   };
-  let t = leveled("Squad! On Me!");
-  t = D.apply(t, { type: "superiority" });
-  assert.equal(t.focus, 4);
-  assert.equal(t.trig, false, "a free triggered action leaves Parry available");
-  t.conds.Dazed = "eot";
-  assert.throws(() => D.apply(t, { type: "superiority" }), /Dazed/);
-  delete t.conds.Dazed;
-  t.focus = 1;
-  assert.throws(() => D.apply(t, { type: "superiority" }), /2 Focus/);
-  assert.throws(() => D.apply(t, { type: "nodying" }), /not chosen/);
-  t.focus = 5;
-  t.surge = 1;
-  t = D.apply(t, { type: "record", id: "onme", options: {} });
-  assert.equal(t.focus, 0);
-  assert.equal(t.surge, 3);
-  assert.equal(t.guide.used.maneuver, true);
-  assert.equal(D.origin("onme", t).label, "Your subclass · Vanguard");
+  for (const [level, [max, wind, heal, might, turn, markGain, patient]] of Object.entries(expected)) {
+    const s = levelTo(Number(level));
+    assert.deepEqual(D.vitals(s), { max, wind, heal, level: Number(level) }, "level " + level);
+    assert.equal(D.characteristics(s).Might, might);
+    assert.equal(D.characteristics(s).Reason, might);
+    assert.equal(D.turnFocus(s), turn);
+    assert.equal(D.markFocus(s), markGain);
+    assert.deepEqual(D.damage(s, "patient"), patient);
+    assert.equal(s.stam, max, "levelling at full Stamina keeps it full");
+  }
+  assert.deepEqual(D.characteristics(levelTo(7)), { Might: 4, Agility: 0, Reason: 4, Intuition: 0, Presence: 3 });
+  assert.deepEqual(D.potency(levelTo(10)), [3, 4, 5]);
+  assert.equal(D.surgeDamage(levelTo(10)), 5);
+  assert.deepEqual(D.vitals({ ...levelTo(10), kit2: "panther" }).max, 21 + 81 + 24);
+  // Turn Focus and Mark Focus use the new numbers
+  let s = fight(levelTo(7));
+  assert.equal(s.focus, 20);
+  s = D.apply(D.apply(D.apply(s, { type: "watch" }), { type: "round" }), { type: "turn" });
+  assert.equal(s.focus, 23);
+  s = D.apply(s, { type: "markHit" });
+  assert.equal(s.focus, 25);
+});
 
-  let n = leveled("No Dying on My Watch");
-  assert.equal(D.abilities(n).onme, undefined);
+test("kit-weapon features add an edge, cancel a bane and finally force tier 3", () => {
+  const roll = { target: "Ogre", confirm: true, d1: 4, d2: 4, edges: 0, banes: 0, surges: 0, markEffect: false };
+  const at = (level) => fight(levelTo(level));
+  // 8 + 2 Might = 10: tier 1 at level 3
+  assert.equal(D.rollResult(at(3), "patient", roll).tier, 1);
+  // Level 4: Might 3 and an edge: 8 + 3 + 2 = 13, tier 2
+  const r4 = D.rollResult(at(4), "patient", roll);
+  assert.equal(r4.tier, 2);
+  assert.match(r4.math, /Improved Field Arsenal/);
+  // Mind Game is not a kit ability: no edge
+  assert.equal(D.rollResult(at(4), "mind", roll).tier, 1);
+  // Level 6: a double bane becomes a single bane, then the edge cancels it
+  const r6 = D.rollResult(at(6), "freestrike", { ...roll, banes: 2 });
+  assert.equal(r6.tier, 1);
+  assert.match(r6.math, /= 11 · Improved.*Master of Arms/);
+  // Level 9: kit abilities are tier 3 on any roll, but only 19–20 is a critical hit
+  const r9 = D.rollResult(at(9), "melee", { ...roll, d1: 1, d2: 1 });
+  assert.equal(r9.tier, 3);
+  assert.equal(r9.crit, false);
+  assert.equal(D.rollResult(at(9), "mind", { ...roll, d1: 1, d2: 1 }).tier, 1);
+  // Surges add the highest characteristic
+  const s10 = at(10);
+  s10.surge = 2;
+  assert.equal(D.rollResult(s10, "patient", { ...roll, surges: 2 }).damage, 18 + 10);
+});
+
+test("chosen heroic abilities appear as cards with their own effects", () => {
+  let s = fight(levelTo(10));
+  const cards = D.abilities(s);
+  for (const id of ["onme", "hitem", "windays", "tomesquad", "illopen", "thatone"]) assert.ok(cards[id], id);
+  for (const id of ["frontal", "rout", "gearcheck", "training", "gonow", "noescape"]) assert.equal(cards[id], undefined, id);
+  assert.equal(D.origin("thatone", s).label, "Your subclass · Vanguard");
+  assert.equal(D.origin("hitem", s).label, "Your class · Tactician");
+  // Hit 'Em Hard! is a lasting effect until the encounter ends or you are dying
+  s = D.apply(s, { type: "record", id: "hitem", options: {} });
+  assert.equal(s.focus, 13);
+  assert.deepEqual(s.lasting, ["Hit ’Em Hard!"]);
+  s = D.apply(s, { type: "extra", slot: "main" });
+  s.conds.Weakened = "save";
+  s.surge = 0;
+  s = D.apply(s, { type: "record", id: "windays", options: {} });
+  assert.equal(s.surge, 2);
+  assert.deepEqual(s.conds, {});
+  // That One Is Mine! marks its target and deals 8/13/17 + Might 5 + kit
+  s = D.apply(s, { type: "extra", slot: "main" });
+  s.focus = 20;
+  s = D.apply(s, { type: "record", id: "thatone", options: { target: "Troll", confirm: true, d1: 5, d2: 5, edges: 0, banes: 0, surges: 0, markEffect: true } });
+  assert.equal(s.mark, "Troll");
+  assert.deepEqual(s.lasting, ["Hit ’Em Hard!", "That One Is Mine!"]);
+  s = D.apply(s, { type: "health", kind: "damage", amount: 200 });
+  assert.deepEqual(s.lasting, [], "dying ends the lasting effects");
+  let g = fight(levelTo(5, { ...PICKS, 5: { ability: "Squad! Gear Check!" } }));
+  g = D.apply(g, { type: "record", id: "gearcheck", options: { target: "Ogre", confirm: true, d1: 5, d2: 5, edges: 0, banes: 0, surges: 0, markEffect: false } });
+  assert.equal(g.temp, 10);
+  // 5 + 5 + Might 3 = 13, tier 2: 13 + Might 3 + Shining Armor 2
+  assert.match(g.guide.log[0], /deal 18 damage/);
+});
+
+test("Other turns triggers check their feature, Focus, Mark, Dazed and the triggered action", () => {
+  let s = fight(D.fresh());
+  assert.throws(() => D.apply(s, { type: "superiority" }), /isn’t one of your features/);
+  s = fight(levelTo(2));
+  s = D.apply(s, { type: "superiority" });
+  assert.equal(s.focus, 18);
+  assert.equal(s.trig, false, "a free triggered action leaves Parry available");
+  s.conds.Dazed = "eot";
+  assert.throws(() => D.apply(s, { type: "superiority" }), /Dazed/);
+  delete s.conds.Dazed;
+  s.mark = "";
+  assert.throws(() => D.apply(s, { type: "superiority" }), /Mark a creature/);
+  assert.throws(() => D.apply(s, { type: "nodying" }), /isn’t one of your features/);
+  let n = fight(levelTo(2, { ...PICKS, 2: { perk: "Teamwork", ability: "No Dying on My Watch" } }));
   n = D.apply(n, { type: "nodying" });
-  assert.equal(n.focus, 1);
+  assert.equal(n.focus, 15);
   assert.equal(n.trig, true);
   assert.throws(() => D.apply(n, { type: "parry" }), /triggered action/);
-  assert.throws(() => D.apply(n, { type: "nodying" }));
+  assert.throws(() => D.apply(n, { type: "nodying" }), /already used/);
+  // Out of Position: only as the encounter starts
+  let o = D.apply(levelTo(3), { type: "start" });
+  assert.throws(() => D.apply(o, { type: "outOfPosition", target: "" }), /Name the enemy/);
+  o = D.apply(o, { type: "outOfPosition", target: "Bandit chief" });
+  assert.equal(o.mark, "Bandit chief");
+  assert.throws(() => D.apply(o, { type: "outOfPosition", target: "Other" }), /encounter starts/);
+  // Instant Retaliation and Finish Them! are free; See Your Enemies Driven Before You needs a Mark
+  let t = fight(levelTo(8, { ...PICKS, 6: { perk: "Lie Detector", ability: "Instant Retaliation" }, 8: { perk: "Polymath", ability: "Finish Them!" } }));
+  t.focus = 22;
+  t = D.apply(D.apply(D.apply(t, { type: "instant" }), { type: "finish" }), { type: "driven" });
+  assert.equal(t.focus, 0, "spends 9, 11 and 2 Focus");
+  assert.equal(t.trig, false);
+});
+
+test("Shake It Off spends Stamina to end an effect; Command grows at each respite", () => {
+  let s = levelTo(5);
+  s.conds.Slowed = "save";
+  assert.throws(() => D.apply(s, { type: "shake", roll: 7 }), /d6/);
+  assert.throws(() => D.apply(s, { type: "shake", roll: 3, condition: "Prone" }), /not on you/);
+  s = D.apply(s, { type: "shake", roll: 3, condition: "Slowed" });
+  assert.equal(s.stam, D.vitals(s).max - 3);
+  assert.deepEqual(s.conds, {});
+  assert.throws(() => D.apply(levelTo(4), { type: "shake", roll: 3 }), /5th-level/);
+  let c = levelTo(10);
+  c.vict = 6;
+  c = D.apply(c, { type: "respite" });
+  assert.equal(c.command, 6);
+  c = D.apply(c, { type: "adjust", key: "command", delta: -1 });
+  assert.equal(c.command, 5);
+  let nine = levelTo(9);
+  nine.vict = 6;
+  assert.equal(D.apply(nine, { type: "respite" }).command, 0);
 });
 
 test("level-up through My Hero: headers, Stamina and Learn update, and Undo restores level 1", async (t) => {
@@ -686,21 +815,21 @@ test("level-up through My Hero: headers, Stamina and Learn update, and Undo rest
   assert.equal(p.q("#heroLevel").textContent, "2");
   assert.equal(p.q("#maxStamina").textContent, "42");
   assert.match(p.q("#tempStamina").textContent, /Winded at 21 · Recovery value 14/);
-  assert.match(p.q("#levelFeatures").textContent, /Spot the Tell.*Melee Superiority.*Squad! On Me!/);
+  assert.match(p.q("#levelFeatures").textContent, /Level 2 · Melee Superiority, Squad! On Me!, perk: Spot the Tell/);
   assert.equal(p.q("#levelUp").hidden, true);
   assert.equal(p.q("#levelReady").hidden, true);
   p.click('[data-view="play"]');
   p.click("#start");
   p.click('[data-phase="watch"]');
-  assert.equal(p.q("#superiorityCard").hidden, false);
+  assert.ok(p.q('[data-trigger="superiority"]'), "Melee Superiority is in Other turns");
+  assert.equal(p.q('[data-trigger="nodying"]'), null);
   assert.equal(p.q("#oppSuperiority").hidden, false);
-  assert.equal(p.q("#noDyingCard").hidden, true);
   p.click('[data-phase="turn"]');
   p.click("#beginTurn");
   assert.ok(p.q('[data-action="onme"]'), "Squad! On Me! card is shown");
   p.click('[data-view="learn"]');
   p.fill("#learnSearch", "Melee Superiority");
-  assert.ok(p.q("#rule-melee-superiority"));
+  assert.ok(p.q("#rule-feature-melee-superiority"));
   p.click("#undo");
   p.click("#undo");
   assert.equal(p.state().level, 2, "undoing the encounter keeps the level-up");
@@ -713,5 +842,41 @@ test("level-up through My Hero: headers, Stamina and Learn update, and Undo rest
   assert.equal(p.q("#railLevel").textContent, "1");
   assert.equal(p.q("#maxStamina").textContent, "33");
   p.fill("#learnSearch", "Melee Superiority");
-  assert.equal(p.q("#rule-melee-superiority"), null);
+  assert.equal(p.q("#rule-feature-melee-superiority"), null);
+});
+
+test("higher levels through the page: skill choice, new numbers, triggers and Shake It Off", async (t) => {
+  const s = levelTo(9);
+  s.xp = 144;
+  s.conds.Slowed = "eot";
+  const p = await page(t, { [PRACTICE]: JSON.stringify(s) });
+  assert.match(p.q("#characteristics").textContent, /Might \+4.*Agility 0.*Presence \+3/);
+  p.click('[data-view="hero"]');
+  p.click("#levelUp");
+  assert.match(p.q("#utilityBody").textContent, /Maximum 129 → 150/);
+  assert.match(p.q("#utilityBody").textContent, /Might and Reason increase to 5/);
+  assert.equal(p.q('#levelSkill option[value="History"]'), null, "skills you have are not offered");
+  p.q("#levelPerk").value = "Brawny";
+  p.q("#levelSkill").value = "Monsters";
+  p.click("#confirmLevelUp");
+  assert.equal(p.state().level, 10);
+  assert.equal(p.q("#maxStamina").textContent, "150");
+  assert.match(p.q("#characteristics").textContent, /Might \+5/);
+  assert.equal(p.q("#commandBox").hidden, false);
+  assert.equal(p.q("#shakeOff").hidden, false);
+  p.click("#shakeOff");
+  p.q("#shakeRoll").value = "4";
+  p.q("#shakeWhat").value = "Slowed";
+  p.click("#confirmShake");
+  assert.equal(p.state().stam, 146);
+  assert.deepEqual(p.state().conds, {});
+  p.click('[data-view="play"]');
+  p.click("#start");
+  assert.match(p.q("#watchBeginTurn").textContent, /\+4 Focus/);
+  p.click('[data-trigger="outOfPosition"]');
+  p.q("#triggerTarget").value = "Ogre";
+  p.click("#confirmTrigger");
+  assert.equal(p.state().mark, "Ogre");
+  assert.equal(p.q('[data-trigger="outOfPosition"]').disabled, true);
+  assert.match(p.q(".mark-focus").textContent, /2/);
 });

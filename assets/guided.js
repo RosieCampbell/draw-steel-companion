@@ -150,10 +150,10 @@
   const TERMS = {
     stamina:
       "Stamina is how much punishment you can take. At half your maximum or less, you are winded. At 0 or less, you are dying and bleeding, but can still act. Death occurs at negative your winded value.",
-    focus:
-      "Focus is your tactician resource. Start combat with Focus equal to your Victories; gain 2 at the start of your turn. Two separate events can each grant 1 more per round: damage to your Mark, and an ally within 10 using a heroic ability. Unspent Focus ends with the encounter.",
-    surge:
-      "A surge can add 2 damage to one target of rolled damage for Aravinthaya. Spend up to 3 per hit. Two surges can instead raise a potency by 1; subtract two surges directly when you choose that option. Surges disappear at encounter end.",
+    focus: (s) =>
+      "Focus is your tactician resource. Start combat with Focus equal to your Victories; gain " + D.turnFocus(s) + " at the start of your turn. Two separate events can each grant more once per round: the first damage to your Mark (" + D.markFocus(s) + "), and an ally within 10 using a heroic ability (1). Unspent Focus ends with the encounter.",
+    surge: (s) =>
+      "A surge can add " + D.surgeDamage(s) + " damage (your highest characteristic) to one target of rolled damage. Spend up to 3 per hit. Two surges can instead raise a potency by 1; subtract two surges directly when you choose that option. Surges disappear at encounter end.",
     mark: "Mark is a maneuver targeting a creature within 10 squares. You and allies within your line of effect gain an edge on power rolls against it while the target is also within your line of effect. On qualifying rolled damage, spend 1 Focus for one Mark benefit.",
     edge: "One edge adds 2 to a power roll. Two edges raise the outcome by one tier instead. Banes work in reverse. Count up to two of each, then cancel them. Natural 19–20 is always tier 3.",
     recovery:
@@ -163,6 +163,7 @@
   function render() {
     const k = D.KITS[state.kit2],
       v = D.vitals(state),
+      c = D.characteristics(state),
       g = state.guide;
     $("#modeLabel").textContent =
       mode === "practice" ? "Practice" : "Live hero";
@@ -382,38 +383,27 @@
           ? "Slowed: you cannot shift."
           : "Uses your one triggered action for the round.";
     $("#freeStrikeNumbers").textContent =
-      "Your melee free strike: 2d10 +2; damage " + k.free.join(" / ") + ".";
-    const superiority = D.hasAbility(state, "Melee Superiority"),
-      noDying = D.hasAbility(state, "No Dying on My Watch");
-    $("#superiorityCard").hidden = !superiority;
-    $("#oppSuperiority").hidden = !superiority;
-    explainDisabled(
-      $("#superiority"),
-      !state.inCombat
-        ? "begin an encounter first"
-        : !state.mark
-          ? "mark a creature first"
-          : state.conds.Dazed
-            ? "Dazed: no free triggered actions"
-            : state.focus < 2
-              ? "needs 2 Focus"
-              : "",
-    );
-    $("#noDyingCard").hidden = !noDying;
-    explainDisabled(
-      $("#noDying"),
-      !state.inCombat
-        ? "begin an encounter first"
-        : state.trig
-          ? "triggered action already used this round"
-          : state.conds.Dazed
-            ? "Dazed: triggered actions are unavailable"
-            : state.stam <= -v.wind
-              ? "your hero is dead"
-              : state.focus < 5
-                ? "needs 5 Focus"
-                : "",
-    );
+      "Your melee free strike: 2d10 + " + c.Might + " Might; damage " + D.damage(state, "freestrike").join(" / ") + ".";
+    $("#oppSuperiority").hidden = !D.hasAbility(state, "Melee Superiority");
+    $("#featureEvents").innerHTML = Object.entries(D.TRIGGERS)
+      .filter(([, t]) => D.hasAbility(state, t.feature))
+      .map(([id, t]) => {
+        const why = D.triggerUnavailable(state, id);
+        return '<article><span class="event-icon">✦</span><div><h3>' + escapeText(t.when) + "</h3><p><b>" + escapeText(t.feature) + (/[!?]$/.test(t.feature) ? "" : ".") + "</b> " +
+          (t.cost ? t.cost + " Focus · " : "") + (t.trig ? "uses your triggered action" : t.free ? "free triggered action" : "Mark benefit") +
+          '</p><button class="secondary" data-trigger="' + id + '"' + (why ? " disabled" : "") + ">Use " + escapeText(t.feature) + "</button><small>" + escapeText(why) + "</small></div></article>";
+      })
+      .join("");
+    $$(".turn-focus").forEach((el) => (el.textContent = D.turnFocus(state)));
+    $$(".mark-focus").forEach((el) => (el.textContent = D.markFocus(state)));
+    $("#characteristics").innerHTML = Object.entries(c)
+      .map(([name, n]) => "<span>" + name + " <b>" + (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0") + "</b></span>")
+      .join("");
+    $("#lastingBox").hidden = !state.lasting.length;
+    $("#lastingList").innerHTML = state.lasting.map((n) => "<li>" + escapeText(n) + "</li>").join("");
+    $("#commandBox").hidden = !D.hasAbility(state, "Command");
+    $("#railCommand").value = state.command;
+    $("#shakeOff").hidden = !D.hasAbility(state, "Shake It Off");
     renderLevel(v);
     $("#journal").replaceChildren();
     for (const entry of g.log) {
@@ -491,72 +481,100 @@
     $("#levelUp").firstChild.textContent = "Level up to " + p.next + " →";
     explainDisabled($("#levelUp"), state.inCombat ? "end the encounter first" : "");
     $("#levelNote").textContent =
-      p.ready && !p.supported
-        ? "Level " + p.next + " isn’t built into this companion yet. Record its features with your Director; Stamina and actions here stay at level " + p.level + "."
-        : "Maximum Stamina " + v.max + " · winded " + v.wind + " · Recovery value " + v.heal + ".";
-    const c = state.characterChoices,
-      features = [];
-    if (p.level >= 2) {
-      features.push("Level 2 · Perk: " + (c.perks.join(", ") || "not recorded"));
-      if (c.abilities.includes("Melee Superiority"))
-        features.push("Level 2 · Melee Superiority (Vanguard feature)");
-      for (const name of Object.keys(D.LEVEL2_ABILITIES))
-        if (c.abilities.includes(name)) features.push("Level 2 · " + name + " (Vanguard ability)");
+      "Maximum Stamina " + v.max + " · winded " + v.wind + " · Recovery value " + v.heal + " · echelon " + D.echelon(p.level) + ".";
+    const advances = state.characterChoices.advances,
+      items = [];
+    for (let level = 2; level <= p.level; level++) {
+      const def = D.LEVELS[level],
+        made = advances.find((r) => r.level === level) || {},
+        parts = [...def.grants];
+      if (def.abilities) parts.push(made.ability || def.choice + " (not recorded)");
+      if (def.perk) parts.push("perk: " + (made.perk || "not recorded"));
+      if (def.skill) parts.push("skill: " + (made.skill || "not recorded"));
+      items.push("<li><b>Level " + level + "</b> · " + escapeText(parts.join(", ")) + "</li>");
     }
-    $("#levelFeatures").innerHTML = features.map((f) => "<li>" + escapeText(f) + "</li>").join("");
+    $("#levelFeatures").innerHTML = items.join("");
+  }
+  function triggerDialog(id) {
+    const t = D.TRIGGERS[id],
+      f = D.FEATURES[t.feature];
+    utility(
+      t.feature + " · " + (f.from === "Vanguard" ? "Your subclass" : "Your class"),
+      detail(D.featureText(state, t.feature)) +
+        (id === "superiority" || id === "driven"
+          ? detail("Your melee free strike: 2d10 + " + D.characteristics(state).Might + " Might; damage " + D.damage(state, "freestrike").join(" / ") + ". If this is the first damage to your Mark this round, also record the Focus gain.")
+          : "") +
+        (t.target
+          ? '<label for="triggerTarget">Which enemy do you mark?</label><input id="triggerTarget" maxlength="120" autocomplete="off" placeholder="A name you’ll recognize">'
+          : "") +
+        '<button id="confirmTrigger" class="primary-button">Confirm' +
+        (t.trig ? " · use triggered action" : "") +
+        (t.cost ? " · spend " + t.cost + " Focus" : "") +
+        "</button>",
+    );
+    $("#confirmTrigger").onclick = () => {
+      if (commit({ type: id, target: $("#triggerTarget")?.value }))
+        $("#utilityDialog").close();
+    };
   }
   function levelUpDialog() {
-    const now = D.vitals(state),
-      after = D.vitals({ ...state, level: 2 });
+    const level = D.progress(state).next,
+      def = D.LEVELS[level],
+      now = D.vitals(state),
+      after = D.vitals({ ...state, level }),
+      group = (names) => names.map((n) => "<option>" + escapeText(n) + "</option>").join(""),
+      perkGroups = def.perk || [],
+      feature = (name) => "<h4>" + escapeText(name) + "</h4>" + detail(D.featureText({ ...state, level }, name));
     utility(
-      "Level up to 2",
+      "Level up to " + level,
       detail(
-        "You have " + state.xp + " XP; level 2 needs 16. You gain the level during the respite in which you reach it. Source: Heroes, Tactician (condensed).",
+        "You have " + state.xp + " XP; level " + level + " needs " + D.XP_LEVELS[level - 1] + ". You gain the level during the respite in which you reach it. Source: Heroes, Tactician (condensed).",
       ) +
         "<h3>Stamina</h3>" +
         detail(
-          "Maximum " + now.max + " → " + after.max + " (+" + D.TACTICIAN.perLevel + " per Tactician level). Winded " + now.wind + " → " + after.wind + ". Recovery value " + now.heal + " → " + after.heal + ". Your current Stamina also rises by " + (after.max - now.max) + ".",
+          "Maximum " + now.max + " → " + after.max + ". Winded " + now.wind + " → " + after.wind + ". Recovery value " + now.heal + " → " + after.heal + ". Your current Stamina also rises by " + (after.max - now.max) + ".",
         ) +
-        "<h3>Melee Superiority (Vanguard feature)</h3>" +
-        detail(
-          "Your opportunity attacks drop the target’s speed to 0 until the end of the current turn. Mark benefit: when your Mark tries to move or shift within reach of your melee free strike, spend 2 Focus for a melee free strike against it (free triggered action).",
-        ) +
-        '<label for="levelPerk">Perk: exploration, interpersonal or intrigue</label><select id="levelPerk"><option value="">Choose a perk…</option>' +
-        Object.entries(D.PERKS)
-          .map(
-            ([group, names]) =>
-              '<optgroup label="' + group + '">' +
-              names.map((n) => "<option>" + escapeText(n) + "</option>").join("") +
-              "</optgroup>",
-          )
-          .join("") +
-        '</select><p class="small muted">Read the perk in Heroes, Chapter 7: Perks, before choosing.</p>' +
-        '<fieldset class="level-choice"><legend>2nd-level Vanguard ability</legend>' +
-        Object.entries(D.LEVEL2_ABILITIES)
-          .map(
-            ([name, text]) =>
-              '<label class="checkbox"><input type="radio" name="levelAbility" value="' +
-              escapeText(name) +
-              '"><span><b>' +
-              escapeText(name) +
-              "</b><br>" +
-              escapeText(text) +
-              "</span></label>",
-          )
-          .join("") +
-        "</fieldset>" +
-        '<button id="confirmLevelUp" class="primary-button">Become level 2</button><p class="small muted">Undo reverses the whole level-up.</p>',
+        (def.note ? detail(def.note) : "") +
+        "<h3>New features</h3>" +
+        def.grants.map(feature).join("") +
+        (def.perk
+          ? '<label for="levelPerk">Perk: ' + escapeText(perkGroups.join(", ").toLowerCase()) + '</label><select id="levelPerk"><option value="">Choose a perk…</option>' +
+            perkGroups
+              .map((g) => '<optgroup label="' + g + '">' + group(D.PERKS[g].filter((n) => !state.characterChoices.perks.includes(n))) + "</optgroup>")
+              .join("") +
+            '</select><p class="small muted">Read the perk in Heroes, Chapter 7: Perks, before choosing.</p>'
+          : "") +
+        (def.skill
+          ? '<label for="levelSkill">Skill: any skill you don’t have</label><select id="levelSkill"><option value="">Choose a skill…</option>' +
+            Object.entries(D.SKILLS)
+              .map(([g, names]) => '<optgroup label="' + g + '">' + group(names.filter((n) => !state.characterChoices.skills.includes(n))) + "</optgroup>")
+              .join("") +
+            "</select>"
+          : "") +
+        (def.abilities
+          ? '<fieldset class="level-choice"><legend>' + escapeText(def.choice) + "</legend>" +
+            def.abilities
+              .map(
+                (name) =>
+                  '<label class="checkbox"><input type="radio" name="levelAbility" value="' + escapeText(name) + '"><span><b>' + escapeText(name) + "</b><br>" +
+                  escapeText(D.featureText({ ...state, level }, name)) + "</span></label>",
+              )
+              .join("") +
+            "</fieldset>"
+          : "") +
+        '<button id="confirmLevelUp" class="primary-button">Become level ' + level + '</button><p class="small muted">Undo reverses the whole level-up.</p>',
     );
     $("#confirmLevelUp").onclick = () => {
       if (
         commit({
           type: "levelUp",
-          perk: $("#levelPerk").value,
+          perk: $("#levelPerk")?.value,
+          skill: $("#levelSkill")?.value,
           ability: $('input[name="levelAbility"]:checked')?.value,
         })
       ) {
         $("#utilityDialog").close();
-        notice("Level 2 recorded. Undo is available.");
+        notice("Level " + state.level + " recorded. Undo is available.");
       }
     };
   }
@@ -659,17 +677,17 @@
             D.PARTY.map((h) => '<option value="' + escapeText(h.name) + '">').join("") +
             "</datalist>"
           : "");
-    if (a.damage) {
-      if (id === "mind" || id === "freestrike")
+    if (a.reach) {
+      if (a.reach === "either")
         html +=
-          '<label for="attackRange">Weapon</label><select id="attackRange"><option value="melee">Melee · adjacent</option><option value="ranged">Bow · within 15 squares</option></select>';
+          '<label for="attackRange">Weapon</label><select id="attackRange"><option value="melee">Melee · adjacent</option><option value="ranged">Bow · within ' + (a.rangedRange || 15) + " squares</option></select>";
       html +=
         '<label class="checkbox"><input id="markEffect" type="checkbox" checked>Mark’s line-of-effect requirements are met. ' +
-        (id === "mind"
-          ? "Mind Game applies Mark before the roll."
+        (a.marks
+          ? a.name + " applies Mark before the roll."
           : "An edge is included if this is your Mark.") +
         "</label>";
-      if (id === "patient" || id === "mind" || id === "freestrike")
+      if (a.reach !== "melee")
         html +=
           '<label class="checkbox"><input id="adjacent" type="checkbox">An enemy is adjacent to me (bane on a ranged strike).</label>';
       if (id === "patient")
@@ -697,7 +715,7 @@
         " →</button>";
     $("#actionBody").innerHTML = html;
     openDialog($("#actionDialog"));
-    if (!a.damage) {
+    if (!a.reach) {
       $("#recordSimple").onclick = () => {
         if (commit({ type: "record", id, options: actionOptions() })) {
           $("#actionDialog").close();
@@ -863,36 +881,22 @@
   };
   $("#endTurn").onclick = endTurn;
   $("#levelUp").onclick = levelUpDialog;
-  $("#superiority").onclick = () => {
+  $("#shakeOff").onclick = () => {
+    const conds = Object.keys(state.conds);
     utility(
-      "Melee Superiority · Your subclass",
-      detail(
-        "Mark benefit: " + state.mark + " tries to move or shift within distance of your melee free strike. Spend 2 Focus to make a melee free strike against it. It is a free triggered action, so Parry stays available.",
-      ) +
-        detail("Melee free strike: 2d10 +2; damage " + D.KITS[state.kit2].free.join(" / ") + ". If it is the first damage to your Mark this round, also record the +1 Focus.") +
-        '<button id="confirmSuperiority" class="primary-button">Confirm · spend 2 Focus</button>',
+      "Shake It Off · Your subclass",
+      detail(D.featureText(state, "Shake It Off")) +
+        '<label for="shakeRoll">d6 roll (Stamina you lose)</label><div class="form-grid"><div><input id="shakeRoll" type="number" min="1" max="6" inputmode="numeric"></div><div><button id="shakeDie" class="secondary">Roll for me</button></div></div>' +
+        '<label for="shakeWhat">What to shake off</label><select id="shakeWhat"><option value="">A consequence from a test</option>' +
+        conds.map((n) => "<option>" + escapeText(n) + "</option>").join("") +
+        '</select><p class="small muted">Only effects that end on a save or at the end of your turn qualify. The loss is recorded like bleeding: it skips temporary Stamina.</p><button id="confirmShake" class="primary-button">Shake it off</button>',
     );
-    $("#confirmSuperiority").onclick = () => {
-      if (commit({ type: "superiority" })) $("#utilityDialog").close();
+    $("#shakeDie").onclick = () => ($("#shakeRoll").value = 1 + Math.floor(Math.random() * 6));
+    $("#confirmShake").onclick = () => {
+      if (commit({ type: "shake", roll: Number($("#shakeRoll").value), condition: $("#shakeWhat").value }))
+        $("#utilityDialog").close();
     };
   };
-  $("#noDying").onclick = () => {
-    utility(
-      "No Dying on My Watch · Your subclass",
-      detail("Trigger: an enemy within ranged 5 deals damage to an ally. Triggered action, 5 Focus.") +
-        detail(
-          "Move up to your speed toward the ally, ending adjacent to them (or as near as you can). The ally can spend a Recovery and gains 5 temporary Stamina for each enemy you came adjacent to during the move. Check opportunity attacks; this is not a shift.",
-        ) +
-        detail(
-          "Then roll 2d10 + 2 Might against the enemy (with an edge if it is your Mark). ≤11: frightened of the ally (save ends) if its Reason is below 0. 12–16: if below 1. 17+: if below 2.",
-        ) +
-        '<button id="confirmNoDying" class="primary-button">Confirm · use triggered action, spend 5 Focus</button>',
-    );
-    $("#confirmNoDying").onclick = () => {
-      if (commit({ type: "nodying" })) $("#utilityDialog").close();
-    };
-  };
-
   $("#conditionOpen").onclick = conditionDialog;
   $("#switchMode").onclick = switchMode;
   $("#download").onclick = download;
@@ -946,7 +950,7 @@
         ) +
         '<label class="checkbox"><input id="parryFocus" type="checkbox"' +
         (state.focus < 1 ? " disabled" : "") +
-        ">Spend 1 Focus: reach melee 3 and shift up to 2 squares.</label>" +
+        ">Spend 1 Focus: reach melee " + (1 + D.characteristics(state).Reason) + " and shift up to " + D.characteristics(state).Reason + " squares.</label>" +
         '<button id="confirmParry" class="primary-button">Confirm · use triggered action</button>',
     );
     $("#confirmParry").onclick = () => {
@@ -960,7 +964,7 @@
       detail(
         "Confirm you or an ally dealt rolled damage to your Mark with an ability. Choose one benefit for that hit:",
       ) +
-        '<ul><li>Deal 4 extra damage.</li><li>The attacker may spend one of their own Recoveries.</li><li>The attacker may shift up to 2 squares.</li><li>Only on your own melee hit: taunt the target until the end of its next turn.</li></ul><p>The attacker records their own healing or movement. This spends 1 Focus and does not use your regular triggered action.</p><button id="confirmPerk" class="primary-button">Confirm a benefit · spend 1 Focus</button>',
+        '<ul><li>Deal ' + 2 * D.characteristics(state).Reason + ' extra damage.</li><li>The attacker may spend one of their own Recoveries.</li><li>The attacker may shift up to ' + D.characteristics(state).Reason + ' squares.</li><li>Only on your own melee hit: taunt the target until the end of its next turn.</li></ul><p>The attacker records their own healing or movement. This spends 1 Focus and does not use your regular triggered action.</p><button id="confirmPerk" class="primary-button">Confirm a benefit · spend 1 Focus</button>',
     );
     $("#confirmPerk").onclick = () => {
       if (commit({ type: "perk" })) $("#utilityDialog").close();
@@ -1013,10 +1017,14 @@
       openAction(b.dataset.action);
       return;
     }
+    if (b.dataset.trigger) {
+      triggerDialog(b.dataset.trigger);
+      return;
+    }
     if (b.dataset.term) {
       utility(
         b.textContent === "?" ? "A quick explanation" : b.textContent,
-        detail(TERMS[b.dataset.term]),
+        detail(typeof TERMS[b.dataset.term] === "function" ? TERMS[b.dataset.term](state) : TERMS[b.dataset.term]),
       );
       return;
     }
