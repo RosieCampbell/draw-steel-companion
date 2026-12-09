@@ -290,7 +290,11 @@
       ),
     );
     $("#restPanel").hidden = state.inCombat;
+    $("#campaignPanel").hidden = state.inCombat;
     $("#turnPanel").hidden = !state.inCombat;
+    $("#turnFooter").hidden = !state.inCombat;
+    $("#creative").hidden = !state.inCombat;
+    $("#abilitiesTitle").textContent = state.inCombat ? "What do you want to do?" : "Your abilities";
     $("#combatControls").hidden = !state.inCombat;
     $("#roundLabel").textContent = state.inCombat
       ? "ROUND " +
@@ -307,9 +311,7 @@
         : state.turnTaken
           ? "Waiting for the next round"
           : "Waiting for your turn";
-    $("#victories").textContent = state.vict;
-    $("#recoveries").textContent = state.rec;
-    $("#recoveryValue").textContent = v.heal;
+    if (document.activeElement !== $("#campaignVictories")) $("#campaignVictories").value = state.vict;
     explainDisabled($("#start"), state.inCombat ? "already in an encounter" : "");
     $("#recover").textContent = "Spend a Recovery · +" + v.heal;
     explainDisabled(
@@ -324,7 +326,6 @@
               ? "your hero is dead"
               : "",
     );
-    explainDisabled($("#victory"), state.inCombat ? "end the encounter first" : "");
     explainDisabled(
       $("#respite"),
       state.inCombat
@@ -368,7 +369,7 @@
     $("#actionCards").replaceChildren();
     for (const id of ids) {
       const a = abilities[id],
-        why = D.whyUnavailable(ahead, id),
+        why = state.inCombat ? D.whyUnavailable(ahead, id) : "",
         origin = D.origin(id, state),
         article = document.createElement("article");
       article.className =
@@ -397,7 +398,7 @@
         '<button class="text-button card-open" data-action="' +
         id +
         '">' +
-        (why ? "Read ability" : "Choose this") +
+        (!state.inCombat ? "Details" : why ? "Read ability" : "Choose this") +
         " →</button>";
       $("#actionCards").append(article);
     }
@@ -474,7 +475,7 @@
       ? "Kit · locked during combat"
       : "Kit";
     if (document.activeElement !== $("#notes")) $("#notes").value = g.notes;
-    $("#adjustments").innerHTML = ["focus", "surge", "rec", "vict", "tok"]
+    $("#adjustments").innerHTML = ["focus", "surge", "rec", "tok"]
       .map(
         (key) =>
           '<div class="adjust-row"><span>' +
@@ -508,16 +509,12 @@
     $("#railLevel").textContent = p.level;
     $("#heroLevel").textContent = p.level;
     $("#railLevelReady").textContent = canLevel ? " · level up ready" : "";
-    $("#levelReady").hidden = !canLevel;
-    $("#levelReadyText").textContent = canLevel
-      ? "You have " + state.xp + " XP. Choose your level " + p.next + " features on the Sheet."
-      : "";
     $("#levelTitle").textContent = "Level " + p.level;
     $("#levelProgress").textContent = !p.next
-      ? state.xp + " XP · the highest level."
+      ? "Level " + p.level + " · highest level"
       : p.ready
-        ? state.xp + " XP · enough for level " + p.next + " (" + p.needed + " XP)."
-        : state.xp + " XP · level " + p.next + " at " + p.needed + " XP (" + p.toGo + " to go).";
+        ? "Ready for level " + p.next
+        : "Level " + p.next + " at " + p.needed + " XP · " + p.toGo + " to go";
     $("#xpFill").style.width =
       (p.next ? Math.min(1, Math.max(0, (state.xp - floor) / (p.needed - floor))) : 1) * 100 + "%";
     $("#levelUp").hidden = !canLevel;
@@ -761,7 +758,7 @@
       return;
     }
     if (why) {
-      html += '<p class="inline-error">' + escapeText(why) + "</p>";
+      if (state.inCombat) html += '<p class="inline-error">' + escapeText(why) + "</p>";
       $("#actionBody").innerHTML = html;
       openDialog($("#actionDialog"));
       return;
@@ -971,7 +968,6 @@
     nextRound: { type: "round" },
     endCombat: { type: "end" },
     recover: { type: "recovery" },
-    victory: { type: "adjust", key: "vict", delta: 1 },
     markHit: { type: "markHit" },
     allyHeroic: { type: "allyHeroic" },
   };
@@ -985,7 +981,7 @@
   };
   $('#respite').onclick = () => {
     utility('Complete a respite', detail('24 hours of rest. Restores Stamina and Recoveries; '+state.vict+' Victories become '+state.vict+' XP.') + '<button id="confirmRespite" class="primary-button">Record completed respite</button>');
-    $('#confirmRespite').onclick = () => { if(commit({type:'respite'})){ $('#utilityDialog').close(); const p=D.progress(state); notice(p.ready&&p.supported?'Respite recorded. You have '+state.xp+' XP: level up on the Sheet.':'Respite recorded.'); } };
+    $('#confirmRespite').onclick = () => { if(commit({type:'respite'})){ $('#utilityDialog').close(); const p=D.progress(state); notice(p.ready&&p.supported?'Respite recorded. Level up ready.':'Respite recorded.'); } };
   };
   $("#endTurn").onclick = endTurn;
   $("#levelUp").onclick = levelUpDialog;

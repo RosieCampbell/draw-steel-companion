@@ -359,7 +359,7 @@ test('file restore preserves low Recoveries in the sidebar, saved state and subs
  const p=await page(t);const backup=D.fresh();backup.rec=2;backup.stam=15;
  Object.defineProperty(p.q('#restoreFile'),'files',{configurable:true,value:[{text:async()=>JSON.stringify(backup)}]});
  await p.q('#restoreFile').onchange();
- assert.equal(p.q('#railRecoveries').value,'2');assert.equal(p.q('#recoveries').textContent,'2');assert.equal(p.state(PRACTICE).rec,2);
+ assert.equal(p.q('#railRecoveries').value,'2');assert.equal(p.state(PRACTICE).rec,2);
  const reload=await page(t,{[PRACTICE]:JSON.stringify(p.state(PRACTICE))});assert.equal(reload.q('#railRecoveries').value,'2');
 });
 
@@ -831,12 +831,12 @@ test("level-up through My Hero: headers, Stamina and Learn update, and Undo rest
   const p = await page(t, { [PRACTICE]: JSON.stringify(s) });
   assert.equal(p.q("#railLevel").textContent, "1");
   assert.equal(p.q("#levelUp").hidden, true);
-  assert.match(p.q("#levelProgress").textContent, /level 2 at 16 XP \(5 to go\)/);
+  assert.match(p.q("#levelProgress").textContent, /Level 2 at 16 XP · 5 to go/);
   p.click("#respite");
   p.click("#confirmRespite");
   assert.equal(p.state().xp, 16);
-  assert.match(p.q("#notice").textContent, /level up on the Sheet/);
-  assert.equal(p.q("#levelReady").hidden, false);
+  assert.match(p.q("#notice").textContent, /Level up ready/);
+  assert.equal(p.q("#levelUp").hidden, false, "level-up button appears in the Campaign card");
   assert.match(p.q("#railLevelReady").textContent, /level up ready/);
   p.click('[data-view="hero"]');
   assert.equal(p.q("#levelUp").hidden, false);
@@ -858,7 +858,6 @@ test("level-up through My Hero: headers, Stamina and Learn update, and Undo rest
   assert.match(p.q("#tempStamina").textContent, /^Winded at 21$/);
   assert.match(p.q("#levelFeatures").textContent, /Level 2 · Melee Superiority, Squad! On Me!, perk: Spot the Tell/);
   assert.equal(p.q("#levelUp").hidden, true);
-  assert.equal(p.q("#levelReady").hidden, true);
   p.click('[data-view="play"]');
   p.click("#start");
   assert.ok(p.q('[data-trigger="superiority"]'), "Melee Superiority is in Other turns");
@@ -1236,4 +1235,26 @@ test("three-column layout: right column follows combat state, rules open anywher
   assert.equal(p.q("#modeLabel").textContent, "Live hero");
   assert.equal(p.q("#modeNote").hidden, true);
   assert.match(p.q("#menuMode").textContent, /saved hero/);
+});
+
+test("between fights: abilities are browsable and Victories and XP sit in the Campaign card", async (t) => {
+  const p = await page(t);
+  assert.equal(p.q("#abilitiesBlock").hidden, false);
+  assert.equal(p.q("#abilitiesTitle").textContent, "Your abilities");
+  assert.equal(p.q("#creative").hidden, true);
+  assert.equal(p.q("#actionCards .reason"), null, "no availability reasons out of combat");
+  p.click('[data-action="patient"]');
+  assert.equal(p.q("#actionDialog").open, true);
+  assert.equal(p.q("#actionBody .inline-error"), null);
+  assert.equal(p.q("#die1"), null, "nothing to roll between fights");
+  p.q("#actionDialog").close();
+  assert.equal(p.q("#campaignPanel").hidden, false);
+  p.click('[data-adjust="vict"][data-delta="1"]');
+  assert.equal(p.state().vict, 1);
+  assert.equal(p.q("#campaignVictories").value, "1");
+  assert.match(p.q("#start").textContent, /1 Focus/);
+  p.click("#start");
+  assert.equal(p.q("#campaignPanel").hidden, true);
+  assert.equal(p.q("#abilitiesTitle").textContent, "What do you want to do?");
+  assert.equal(p.q("#creative").hidden, false);
 });

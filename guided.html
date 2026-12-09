@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261209-skills" />
-    <script defer src="assets/guided-engine.js?v=20261209-skills"></script>
-    <script defer src="assets/guided-learning.js?v=20261209-skills"></script>
-    <script defer src="assets/guided.js?v=20261209-skills"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-campaign" />
+    <script defer src="assets/guided-engine.js?v=20261209-campaign"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-campaign"></script>
+    <script defer src="assets/guided.js?v=20261209-campaign"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -165,20 +165,9 @@
               </div>
             </div>
             <div id="restPanel" class="phase-panel">
-              <div id="levelReady" class="callout" hidden>
-                <p><b>Level up ready</b><br /><span id="levelReadyText"></span></p>
-                <button class="secondary" data-view="hero">Open Sheet →</button>
-              </div>
               <div class="feature-card">
                 <span class="chapter">01 / GET READY</span>
                 <h2>Starting a combat encounter</h2>
-                <div class="ready-stats">
-                  <span><strong id="victories">0</strong> Victories</span
-                  ><span
-                    ><strong id="recoveries">10</strong> Recoveries ·
-                    <span id="recoveryValue">11</span> Stamina each</span
-                  >
-                </div>
                 <div class="button-row">
                   <button id="start" class="primary-button">
                     Begin an encounter · <span id="startFocus">0</span> Focus, 1 surge <span aria-hidden="true">→</span></button
@@ -187,11 +176,7 @@
                   </button>
                 </div>
                 <button id="respite" class="secondary">Complete a respite</button>
-                <button id="victory" class="text-button">
-                  Record 1 Victory
-                </button>
               </div>
-              <section class="plain-card"><h2>Campaign records</h2><div id="campaignFields"></div><div id="campaignLists"></div></section>
             </div>
             <div id="turnPanel" class="phase-panel" hidden>
               <div id="turnStartCard" class="turn-start">
@@ -204,8 +189,10 @@
                 class="budget"
                 aria-label="Actions this turn"
               ></div>
+            </div>
+            <div id="abilitiesBlock">
               <div class="intent-heading">
-                <h2>What do you want to do?</h2>
+                <h2 id="abilitiesTitle">What do you want to do?</h2>
                 <button class="text-button" id="resetIntent">Show all</button>
               </div>
               <div class="intents" aria-label="Choose your intention">
@@ -223,6 +210,8 @@
                 </div>
                 <span>→</span>
               </button>
+            </div>
+            <div id="turnFooter" hidden>
               <div class="turn-footer">
                 <button id="endTurn" class="primary-button">
                   Finish my turn →</button
@@ -231,6 +220,24 @@
                 </button>
               </div>
             </div>
+            <section id="campaignPanel" class="plain-card campaign-card" aria-labelledby="campaignTitle">
+              <h2 id="campaignTitle">Campaign</h2>
+              <div class="campaign-stats">
+                <div>
+                  <label for="campaignVictories">Victories</label>
+                  <div class="inline-counter"><button data-adjust="vict" data-delta="-1" aria-label="Decrease Victories">−</button><input id="campaignVictories" data-set="vict" type="number" min="0" class="editable-stat"><button data-adjust="vict" data-delta="1" aria-label="Increase Victories">+</button></div>
+                </div>
+                <div>
+                  <label for="xpInput">Experience</label>
+                  <input type="number" min="0" step="1" data-set="xp" id="xpInput" class="editable-stat">
+                </div>
+              </div>
+              <p id="levelProgress" class="small"></p>
+              <div class="health-track xp-track" aria-hidden="true"><span id="xpFill"></span></div>
+              <button id="levelUp" class="primary-button" hidden>Level up to 2 →</button>
+              <div id="campaignFields"></div>
+              <div id="campaignLists"></div>
+            </section>
           </section>
           <section id="heroView" hidden>
             <div class="section-heading">
@@ -248,14 +255,10 @@
               <div class="characteristics" id="characteristics"></div>
             </div>
             <section id="levelCard" class="plain-card" aria-labelledby="levelTitle">
-              <p class="eyebrow">LEVEL &amp; EXPERIENCE</p>
+              <p class="eyebrow">LEVEL</p>
               <h2 id="levelTitle">Level 1</h2>
-              <p id="levelProgress"></p>
-              <div class="health-track xp-track" aria-hidden="true"><span id="xpFill"></span></div>
-              <button id="levelUp" class="primary-button" hidden>Level up to 2 →</button>
               <p id="levelNote" class="small muted"></p>
               <ul id="levelFeatures"></ul>
-              <label class="xp-field">Experience<input type="number" min="0" step="1" data-set="xp" id="xpInput"></label>
             </section>
             <div class="hero-grid">
               <article class="plain-card">

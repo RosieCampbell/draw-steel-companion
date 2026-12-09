@@ -1426,3 +1426,11 @@ body.has-quick-bar #notice { top: 62px; }
 .skill-groups dt { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
 .skill-groups dd { margin: 0; }
 .stamina-extras { display: flex; flex-direction: row; gap: 18px; flex-wrap: wrap; }
+.campaign-card { margin-top: 28px; }
+.campaign-stats { display: flex; gap: 28px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
+.campaign-stats label { display: block; font-weight: 600; margin-bottom: 6px; }
+.campaign-stats .inline-counter { max-width: 180px; }
+#xpInput { width: 110px; margin: 0; }
+.campaign-card #levelProgress { margin: 4px 0 6px; color: var(--muted); }
+.campaign-card #levelUp { margin: 12px 0 4px; }
+#restPanel + #turnPanel[hidden] + #abilitiesBlock { margin-top: 28px; }
