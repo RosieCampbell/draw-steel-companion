@@ -48,7 +48,7 @@ Validation: 41 automated tests pass, including new UI coverage for temporary Sta
 
 ## Vanguard doctrine and rulebook links (December 2026)
 
-Aravinthaya switched tactical doctrine from Mastermind to Vanguard. Parry replaces Overwatch under Other turns: it uses the once-per-round triggered action, offers the 1-Focus option (melee 3, shift up to 2), and is unavailable while Dazed or Slowed. Commanding Presence replaces Studied Commander in Learn. The doctrine skill changed from Timescape (lore) to Gamble (interpersonal). Saved heroes and backups recorded as Mastermind are updated to these choices when loaded; the save format is unchanged. The original sheet (index.html) was not updated.
+Aravinthaya switched tactical doctrine from Mastermind to Vanguard. Parry replaces Overwatch under Other turns: it uses the once-per-round triggered action, offers the 1-Focus option (melee 3, shift up to 2), and is unavailable while Dazed or Slowed. Commanding Presence replaces Studied Commander in Learn. Vanguard's skill is Gamble (interpersonal). To make room, Aravinthaya dropped Society (a Sage career skill) and kept Timescape. Saves from the first Vanguard update, which dropped Timescape instead, get Timescape back in place of Society. Saved heroes and backups recorded as Mastermind are updated to these choices when loaded; the save format is unchanged. The original sheet (index.html) was not updated.
 
 Learn links to the player's private Google Drive copies of Heroes and the Starter Rules. They open only for the Google account that owns them; the PDFs are not part of this repository.
 

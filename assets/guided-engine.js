@@ -297,7 +297,7 @@
       level: 1,
       command: 0,
       projectPoints: 195,
-      characterChoices: {perks:[],advances:[],skills:['Strategy','Society','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','Mind Game'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
+      characterChoices: {perks:[],advances:[],skills:['Strategy','Timescape','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','Mind Game'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
       conds: {},
       projects: [],
       items: [],
@@ -364,13 +364,19 @@
     for(const key of ['perks','skills','languages','abilities']) if(!Array.isArray(choices[key])||choices[key].length>100||choices[key].some(v=>typeof v!=='string'||v.length>200))throw Error('Invalid character choices.');
     for(const key of ['ancestry','career','subclass'])if(typeof choices[key]!=='string'||choices[key].length>200)throw Error('Invalid character choices.');
     // December 2026: Aravinthaya switched doctrine from Mastermind to Vanguard.
-    // The doctrine's lore skill (Timescape) became Gamble; Overwatch became Parry.
+    // Vanguard's interpersonal skill is Gamble. Aravinthaya kept Timescape and
+    // dropped Society (a Sage career skill) to make room; Overwatch became Parry.
     // December 2026: the 3-Focus ability changed from Squad! Forward! to Battle Cry.
     choices.abilities=choices.abilities.map(v=>v==='Squad! Forward!'?'Battle Cry':v);
     if(choices.subclass==='Mastermind'){
       choices.subclass='Vanguard';
-      choices.skills=choices.skills.map(v=>v==='Timescape'?'Gamble':v);
+      choices.skills=choices.skills.map(v=>v==='Society'?'Gamble':v);
       if(!choices.skills.includes('Gamble'))choices.skills.push('Gamble');
+    }else if(choices.subclass==='Vanguard'&&choices.skills.includes('Society')&&choices.skills.includes('Gamble')&&!choices.skills.includes('Timescape')&&!choices.advances.some(r=>r.skill==='Society')){
+      // Saves from the first Vanguard update dropped Timescape instead of Society.
+      choices.skills=choices.skills.map(v=>v==='Society'?'Timescape':v);
+    }
+    if(choices.subclass==='Vanguard'){
       choices.abilities=choices.abilities.map(v=>v==='Overwatch'?'Parry':v);
     }
     if (!Object.hasOwn(KITS, s.kit2)) throw Error("Unknown kit.");

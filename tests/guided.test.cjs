@@ -503,7 +503,7 @@ test("Vanguard: Parry uses the triggered action, optionally spends 1 Focus, and 
   assert.throws(() => D.apply(start(), { type: "overwatch" }));
 });
 
-test("a Mastermind save loads as Vanguard: Timescape becomes Gamble and Overwatch becomes Parry", () => {
+test("a Mastermind save loads as Vanguard: Society becomes Gamble, Timescape stays, Overwatch becomes Parry", () => {
   const old = D.fresh();
   old.characterChoices = {
     skills: ["Strategy", "Society", "Timescape", "Rumors", "Lead", "Flirt"],
@@ -516,12 +516,29 @@ test("a Mastermind save loads as Vanguard: Timescape becomes Gamble and Overwatc
   old.xp = 11;
   const s = D.validate(JSON.parse(JSON.stringify(old)));
   assert.equal(s.characterChoices.subclass, "Vanguard");
-  assert.deepEqual(s.characterChoices.skills, ["Strategy", "Society", "Gamble", "Rumors", "Lead", "Flirt"]);
+  assert.deepEqual(s.characterChoices.skills, ["Strategy", "Gamble", "Timescape", "Rumors", "Lead", "Flirt"]);
   assert.deepEqual(s.characterChoices.abilities, ["Mark", "Strike Now!", "Parry"]);
   assert.equal(s.xp, 11);
   // An already-Vanguard save is left alone
   const again = D.validate(JSON.parse(JSON.stringify(s)));
   assert.deepEqual(again.characterChoices, s.characterChoices);
+});
+
+test("a save from the first Vanguard update gets Timescape back in place of Society", () => {
+  assert.deepEqual(D.fresh().characterChoices.skills.slice(0, 4), ["Strategy", "Timescape", "Gamble", "Rumors"]);
+  assert.ok(!D.fresh().characterChoices.skills.includes("Society"));
+  const old = JSON.parse(JSON.stringify(D.fresh()));
+  old.characterChoices.skills = ["Strategy", "Society", "Gamble", "Rumors", "Lead", "Flirt", "Navigate", "Gymnastics", "Alertness"];
+  old.xp = 20;
+  const s = D.validate(old);
+  assert.deepEqual(s.characterChoices.skills, ["Strategy", "Timescape", "Gamble", "Rumors", "Lead", "Flirt", "Navigate", "Gymnastics", "Alertness"]);
+  assert.equal(s.xp, 20);
+  assert.deepEqual(D.validate(JSON.parse(JSON.stringify(s))).characterChoices, s.characterChoices, "runs once");
+  // Society taken later as a level-up skill is kept
+  const later = JSON.parse(JSON.stringify(s));
+  later.characterChoices.skills.push("Society");
+  later.characterChoices.advances = [{ level: 4, skill: "Society" }];
+  assert.ok(D.validate(later).characterChoices.skills.includes("Society"));
 });
 
 test("Vanguard shows in the page, Parry is recordable in Other turns, and Learn links both rulebooks", async (t) => {
