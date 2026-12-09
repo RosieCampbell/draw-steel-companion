@@ -1564,3 +1564,6 @@ body.resizing { cursor: col-resize; user-select: none; }
   .side-panel { display: block; }
   .side-scroll { max-height: none; overflow: visible; padding-left: 0; }
 }
+
+/* Dialog headers without an eyebrow keep the close button on the right */
+.dialog-header > .close:only-child { margin-left: auto; }

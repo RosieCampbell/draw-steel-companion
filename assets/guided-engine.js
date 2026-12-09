@@ -705,11 +705,11 @@
       return "Dazed: you can take only one action on your turn.";
     if (s.focus < a.cost)
       return "Needs " + a.cost + " Focus; you have " + s.focus + ".";
-    if (
-      id === "recover" &&
-      (s.stam <= 0 || s.rec <= 0 || s.stam >= vitals(s).max)
-    )
-      return "You need a Recovery, missing Stamina, and must not be dying.";
+    if (id === "recover") {
+      if (s.stam <= 0) return "Not while dying.";
+      if (s.rec <= 0) return "No Recoveries left.";
+      if (s.stam >= vitals(s).max) return "You’re at full Stamina.";
+    }
     if (
       ["advance", "disengage"].includes(id) &&
       (s.conds.Grabbed || s.conds.Restrained)

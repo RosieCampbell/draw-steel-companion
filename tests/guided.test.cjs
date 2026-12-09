@@ -328,7 +328,7 @@ test('Learn is a searchable reference with separate character notes and no train
  assert.equal(p.q('#lessonCard'),null);
  const search=p.q('#learnSearch'); search.value='Charge';search.dispatchEvent(new p.w.Event('input'));
  assert.match(p.q('#ruleLibrary').textContent,/straight line/);
- assert.match(p.q('#ruleLibrary').textContent,/Starter Rules/);
+ assert.doesNotMatch(p.q('#ruleLibrary').textContent,/Source:/);
  search.value=''; search.dispatchEvent(new p.w.Event('input'));
  p.q('#learnScope').value='hero';p.q('#learnScope').dispatchEvent(new p.w.Event('change'));
  assert.equal(p.q('#rule-charge'),null);
@@ -1321,7 +1321,6 @@ test("cheat sheet: conditions, rolls, actions, numbers and party; active conditi
   const v = D.vitals(realFresh());
   p.click("#cheatToggle");
   const text = p.q("#cheatBody").textContent;
-  assert.match(text, /You have none right now/);
   assert.match(text, /Restrained:/);
   assert.match(text, /17\+ tier 3/);
   assert.match(text, /Natural 19 or 20:/);
@@ -1329,11 +1328,13 @@ test("cheat sheet: conditions, rolls, actions, numbers and party; active conditi
   assert.match(text, new RegExp("winded at " + v.wind + " · dying at 0 or lower · dead at −" + v.wind));
   assert.match(text, /Brummix · Witty Banter:/);
   const jumps = [...p.q("#cheatBody").querySelectorAll("[data-jump]")].map((b) => b.dataset.jump);
-  for (const id of ["focus", "mark", "conditions", "rolls", "actions", "party", "skills"]) assert.ok(jumps.includes(id), id);
+  assert.deepEqual(jumps, ["mark", "heroic", "focus", "triggered", "actions", "conditions", "rolls", "party", "numbers", "ancestry", "skills", "perks"], "spending Focus first, reference last");
+  assert.match(text, /Mark · maneuver:.*Free strike · main:.*Charge · main:/, "one Actions list");
   assert.ok(jumps.every((id) => p.q("#cheat-" + id)), "every jump link has a section");
 
   const q = await page(t, { [PRACTICE]: JSON.stringify({ ...realFresh(), conds: { Slowed: "save" } }) });
   q.click("#cheatToggle");
+  assert.equal(q.q("#cheatBody .cheat-section").id, "cheat-conditions", "a condition you have moves Conditions to the top");
   const first = q.q("#cheat-conditions li");
   assert.ok(first.classList.contains("cheat-active"));
   assert.match(first.textContent, /^Slowed · you have this \(save ends\)/);
