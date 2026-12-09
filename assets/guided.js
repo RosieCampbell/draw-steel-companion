@@ -499,6 +499,37 @@
       );
     $("#levelFeatures").innerHTML = items.join("");
   }
+  // Group the saved ability names so chosen heroic abilities aren't mixed
+  // with features every Tactician (or Vanguard) has.
+  function renderChoices() {
+    const ch = state.characterChoices,
+      cards = Object.values(D.abilities(state)),
+      cost = (name) => {
+        const card = cards.find((a) => a.name === name),
+          trig = Object.values(D.TRIGGERS).find((t) => t.feature === name);
+        return (card && card.cost) || (trig && trig.cost) || 0;
+      },
+      levelOf = (name) => (ch.advances.find((r) => r.ability === name) || {}).level,
+      chosen = [],
+      features = [];
+    for (const name of ch.abilities) {
+      const c = cost(name),
+        l = levelOf(name);
+      if (c && (l || !D.FEATURES[name]))
+        chosen.push(name + " (" + c + " Focus" + (l ? ", level " + l : "") + ")");
+      else features.push(name);
+    }
+    const a = D.abilities(state),
+      row = (label, items) =>
+        "<li><b>" + label + ":</b> " + escapeText(items.length ? items.join(", ") : "none yet") + "</li>";
+    $("#savedChoices").innerHTML =
+      row("Heroic abilities you chose", chosen) +
+      row("Kit signature abilities", [a.melee.name + " (" + D.KITS[state.kit2].name + ")", a.patient.name + " (Sniper)"]) +
+      row("Class and doctrine features", features) +
+      row("Perks", ch.perks) +
+      row("Skills", ch.skills) +
+      row("Languages", ch.languages);
+  }
   function triggerDialog(id) {
     const t = D.TRIGGERS[id],
       f = D.FEATURES[t.feature];
@@ -583,7 +614,7 @@
     };
   }
   function renderCampaign() {
-    $('#savedChoices').textContent = 'Skills: '+state.characterChoices.skills.join(', ')+'. Languages: '+state.characterChoices.languages.join(', ')+'. Selected class abilities: '+state.characterChoices.abilities.join(', ')+'.';
+    renderChoices();
     const names={wealth:'Wealth',renown:'Renown',xp:'Experience',projectPoints:'Unspent project points'};
     $('#campaignFields').innerHTML=Object.entries(names).map(([key,label])=>'<label>'+label+'<input type="number" min="0" step="1" data-set="'+key+'" value="'+state[key]+'"></label>').join('');
     const schemas = {

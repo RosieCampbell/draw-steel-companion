@@ -983,3 +983,21 @@ test("Lie Detector can be chosen at level 2 and is shown with its hero-token rem
   p.fill("#learnSearch", "Lie Detector");
   assert.match(p.q("#rule-perk-lie-detector").textContent, /hero token.*Hero tokens in the sidebar/);
 });
+
+test("My Hero groups chosen heroic abilities apart from class features, kit abilities and perks", async (t) => {
+  let s = D.fresh();
+  s.kit2 = "mountain";
+  s.xp = 16;
+  s = D.apply(s, { type: "levelUp", perk: "Lie Detector", ability: "No Dying on My Watch" });
+  const p = await page(t, { [PRACTICE]: JSON.stringify(s) });
+  p.click('[data-view="hero"]');
+  const rows = [...p.d.querySelectorAll("#savedChoices li")].map((li) => li.textContent);
+  assert.deepEqual(rows.slice(0, 4), [
+    "Heroic abilities you chose: Battle Cry (3 Focus), Mind Game (5 Focus), No Dying on My Watch (5 Focus, level 2)",
+    "Kit signature abilities: Pain for Pain (Mountain), Patient Shot (Sniper)",
+    "Class and doctrine features: Mark, Strike Now!, Parry, Melee Superiority",
+    "Perks: Lie Detector",
+  ]);
+  assert.match(rows[4], /^Skills: Strategy, Timescape, Gamble/);
+  assert.match(rows[5], /^Languages: Axiomatic/);
+});
