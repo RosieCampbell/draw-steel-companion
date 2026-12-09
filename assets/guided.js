@@ -74,7 +74,7 @@
     $("#notice").textContent = text;
     $("#notice").classList.add("visible");
     clearTimeout(timer);
-    timer = setTimeout(() => $("#notice").classList.remove("visible"), 4500);
+    timer = setTimeout(() => $("#notice").classList.remove("visible"), 3000);
   }
   function escapeText(text) {
     const el = document.createElement("span");
@@ -160,6 +160,23 @@
       "A Recovery is a limited healing resource, not an amount of extra Stamina. Spend one to regain a third of maximum Stamina, rounded down. Catch Breath costs a maneuver in combat and cannot be used while dying; outside combat, you can spend Recoveries even while dying.",
     turn: "Your turn is your opportunity to take a main action, maneuver and move action. A round contains everyone’s turns. Beginning your turn grants Focus; beginning a new round refreshes round-limited benefits. Those are different moments.",
   };
+  // In combat, before your turn is recorded, choosing an action records the
+  // turn start first (Focus gain included) so the player skips a separate tap.
+  function canAutoStart() {
+    return state.inCombat && !state.turnTaken && state.guide.phase !== "turn";
+  }
+  function damageText(id, a) {
+    const melee = D.damage(state, id);
+    if (!melee) return "";
+    if (a.reach !== "either") return melee.join(" / ");
+    return "melee " + melee.join("/") + " · bow " + D.damage(state, id, true).join("/");
+  }
+  function cardStats(id, a) {
+    const dmg = damageText(id, a);
+    return [a.type[0].toUpperCase() + a.type.slice(1), a.range, dmg && (a.reach === "either" ? dmg : dmg + " damage")]
+      .filter(Boolean)
+      .join(" · ");
+  }
   function render() {
     const k = D.KITS[state.kit2],
       v = D.vitals(state),
@@ -171,8 +188,14 @@
       mode === "practice" ? "Use my saved hero" : "Return to practice";
     $("#modeNote").textContent =
       mode === "practice"
-        ? "Try a round here. Practice never changes your saved hero."
+        ? "Practice mode · not your saved hero. Changes here never touch it."
         : "Live hero · changes save in this browser.";
+    $("#modeNote").classList.toggle("practice", mode === "practice");
+    $("#qbStamina").textContent = state.stam + "/" + v.max;
+    $("#qbStamina").classList.toggle("low", state.stam <= v.wind);
+    $("#qbFocus").textContent = state.focus;
+    $("#qbSurges").textContent = state.surge;
+    $("#qbRound").textContent = state.inCombat ? state.round : "–";
     $("#saveStatus").textContent =
       saveProblem ||
       (mode === "practice"
@@ -327,33 +350,42 @@
               (id) => abilities[id].intent === intent && id !== "creative",
             );
     if (intent === "protect" && state.kit2 === "shining") ids.unshift("melee");
+    const autoStart = canAutoStart(),
+      ahead = autoStart ? D.apply(state, { type: "turn" }) : state;
     $("#actionCards").replaceChildren();
     for (const id of ids) {
       const a = abilities[id],
-        why = D.whyUnavailable(state, id),
+        why = D.whyUnavailable(ahead, id),
+        origin = D.origin(id, state),
         article = document.createElement("article");
-      article.className = "action-card" + (id === "mark" ? " featured" : "");
+      article.className =
+        "action-card" + (id === "mark" ? " featured" : "") + (why ? " unavailable" : "");
       article.innerHTML =
-        '<span class="origin '+D.origin(id,state).scope+'">'+D.origin(id,state).label+'</span><div class="meta">' +
-        a.type +
-        " action · " +
-        a.cost +
-        " Focus</div><h3>" +
-        a.name +
-        "</h3><p>" +
-        a.blurb +
+        '<div class="card-top"><h3>' +
+        escapeText(a.name) +
+        '</h3><span class="cost' + (a.cost ? " paid" : "") + '">' +
+        (a.cost ? a.cost + " Focus" : "Free") +
+        '</span></div><p class="card-stats">' +
+        escapeText(cardStats(id, a)) +
+        '</p><p class="card-blurb">' +
+        escapeText(a.blurb) +
         "</p>" +
         (id === "strike"
           ? '<p class="party-hint">Party options: ' +
             D.PARTY.map((h) => escapeText(h.name)).join(", ") +
             "</p>"
           : "") +
-        '<button class="text-button" data-action="' +
+        '<p class="card-origin"><span class="origin ' + origin.scope + '">' + escapeText(origin.label) + "</span></p>" +
+        (why
+          ? '<p class="reason">' + escapeText(why) + "</p>"
+          : autoStart
+            ? '<p class="starts-turn">Starts your turn · +' + D.turnFocus(state) + " Focus</p>"
+            : "") +
+        '<button class="text-button card-open" data-action="' +
         id +
         '">' +
         (why ? "Read ability" : "Choose this") +
-        " →</button>" +
-        (why ? '<p class="reason">' + escapeText(why) + "</p>" : "");
+        " →</button>";
       $("#actionCards").append(article);
     }
     $$("[data-intent]").forEach((b) =>
@@ -650,7 +682,7 @@
   function actionOptions() {
     return {
       target: $("#target")?.value || "",
-      confirm: $("#targetConfirmed")?.checked || false,
+      confirm: true,
       d1: Number($("#die1")?.value),
       d2: Number($("#die2")?.value),
       edges: Number($("#edges")?.value || 0),
@@ -667,10 +699,21 @@
   function openAction(id) {
     $("#actionDialog [data-dialog-notice]")?.remove();
     $("#actionBody").oninput = null;
+    if (
+      id !== "creative" &&
+      canAutoStart() &&
+      !D.whyUnavailable(D.apply(state, { type: "turn" }), id)
+    ) {
+      if (!commit({ type: "turn" })) return;
+      notice("Your turn started: +" + D.turnFocus(state) + " Focus.");
+    }
     const a = D.abilities(state)[id],
-      why = D.whyUnavailable(state, id);
+      why = D.whyUnavailable(state, id),
+      plays = !why && id !== "creative" && (a.reach || a.roll),
+      dmg = damageText(id, a);
     $("#actionTitle").textContent = a.name;
     let html =
+      '<p class="origin">' + escapeText(D.origin(id, state).label) + "</p>" +
       '<p class="meta">' +
       a.type +
       " action · " +
@@ -678,11 +721,14 @@
       " Focus · " +
       a.range +
       "</p>" +
+      (dmg ? '<p class="dialog-damage">Damage <b>' + escapeText(dmg) + "</b></p>" : "") +
       detail(a.blurb) +
-      '<section class="rule-detail"><h3>How it works</h3>' +
+      '<details class="rule-detail how-it-works"' + (plays ? "" : " open") + "><summary>How it works" +
+      (D.breakdown(state, id) ? " and damage breakdown" : "") +
+      "</summary>" +
       detail(a.detail) +
-      "</section>";
-    html = '<p class="origin">'+D.origin(id,state).label+'</p>'+html+window.GuidedLearning.mathBlock(state,id);
+      window.GuidedLearning.mathBlock(state, id) +
+      "</details>";
     if (id === "strike") html += window.GuidedLearning.partyBlock();
     if (id === "creative") {
       html += detail(
@@ -709,25 +755,36 @@
           '"',
           "&quot;",
         ) +
-        '" placeholder="A name you’ll recognize"><label class="checkbox"><input id="targetConfirmed" type="checkbox">I confirm the target is allowed, in range and within line of effect.</label>' +
+        '" placeholder="A name you’ll recognize"><p class="small muted field-hint">Check range and line of effect before you roll.</p>' +
         (id === "strike"
           ? '<datalist id="partyNames">' +
             D.PARTY.map((h) => '<option value="' + escapeText(h.name) + '">').join("") +
             "</datalist>"
           : "");
     const diceInputs =
-      '<div class="form-grid"><div><label for="die1">First d10</label><input id="die1" type="number" min="1" max="10" inputmode="numeric"></div><div><label for="die2">Second d10</label><input id="die2" type="number" min="1" max="10" inputmode="numeric"></div></div><div class="button-row"><button id="rollDice" class="secondary">Roll for me</button><button id="resolveDice" class="primary-button">Use these dice →</button></div><div id="rollError" class="inline-error" role="alert"></div><div id="rollResult" hidden></div>';
+        '<fieldset class="dice-row"><legend>Your 2d10</legend><button id="rollDice" class="primary-button" type="button">Roll for me</button><span class="dice-or">or enter</span><input id="die1" type="number" min="1" max="10" inputmode="numeric" aria-label="First d10"><input id="die2" type="number" min="1" max="10" inputmode="numeric" aria-label="Second d10"></fieldset>',
+      choice = (sel, label, max) =>
+        '<div><label for="' + sel + '">' + label + '</label><select id="' + sel + '">' +
+        Array.from({ length: max + 1 }, (_, n) => "<option>" + n + "</option>").join("") +
+        "</select></div>",
+      results = '<div id="rollError" class="inline-error" role="alert"></div><div id="rollResult" hidden></div>';
     if (a.roll)
       html +=
-        '<div class="form-grid"><div><label for="edges">Edges</label><select id="edges"><option>0</option><option>1</option><option>2</option></select></div><div><label for="banes">Other banes</label><select id="banes"><option>0</option><option>1</option><option>2</option></select></div></div><p class="small muted">Power roll + ' +
+        diceInputs +
+        '<div class="modifier-row">' + choice("edges", "Edges", 2) + choice("banes", "Other banes", 2) + "</div>" +
+        '<p class="small muted">Power roll + ' +
         a.roll +
-        " (" + D.characteristics(state)[a.roll] + "). Weakened and Restrained are counted for you. This roll deals no damage, so surges and your Mark’s edge don’t apply.</p>" +
-        diceInputs;
+        " (" + D.characteristics(state)[a.roll] + "). Weakened and Restrained are counted for you. No damage, so surges and your Mark’s edge don’t apply.</p>" +
+        results;
     else if (a.reach) {
       if (a.reach === "either")
         html +=
           '<label for="attackRange">Weapon</label><select id="attackRange"><option value="melee">Melee · adjacent</option><option value="ranged">Bow · within ' + (a.rangedRange || 15) + " squares</option></select>";
       html +=
+        diceInputs +
+        '<div class="modifier-row">' + choice("edges", "Other edges", 2) + choice("banes", "Other banes", 2) +
+        choice("spendSurges", "Surges (have " + state.surge + ")", Math.min(3, state.surge)) +
+        "</div>" +
         '<label class="checkbox"><input id="markEffect" type="checkbox" checked>Mark’s line-of-effect requirements are met. ' +
         (a.marks
           ? a.name + " applies Mark before the roll."
@@ -746,15 +803,8 @@
         html +=
           '<label class="checkbox"><input id="hurt" type="checkbox">This foe damaged me since the end of my last turn (+' + Math.max(D.characteristics(state).Might, D.characteristics(state).Agility) + " damage).</label>";
       html +=
-        '<div class="form-grid"><div><label for="edges">Other edges</label><select id="edges"><option>0</option><option>1</option><option>2</option></select></div><div><label for="banes">Other banes</label><select id="banes"><option>0</option><option>1</option><option>2</option></select></div></div><p class="small muted">Mark, Weakened, Prone, Restrained and the adjacent-enemy checkbox are counted for you. Add other modifiers here, including terrain, cover, fear or taunt.</p><label for="spendSurges">Surges to spend on damage (you have ' +
-        state.surge +
-        ')</label><select id="spendSurges">' +
-        Array.from(
-          { length: Math.min(3, state.surge) + 1 },
-          (_, n) => "<option>" + n + "</option>",
-        ).join("") +
-        "</select>" +
-        diceInputs;
+        '<p class="small muted">Mark, Weakened, Prone, Restrained and the adjacent-enemy box are counted for you. Add cover, terrain, fear or taunt under Other edges and banes.</p>' +
+        results;
     } else
       html +=
         '<button id="recordSimple" class="primary-button">Record ' +
@@ -812,10 +862,15 @@
       $("#die2").value = 1 + Math.floor(Math.random() * 10);
       preview();
     };
-    $("#resolveDice").onclick = preview;
-    $("#actionBody").oninput = () => {
+    // Recalculate as soon as both dice are entered and whenever a modifier
+    // changes, so the result always matches what is on screen.
+    $("#actionBody").oninput = $("#actionBody").onchange = () => {
       prepared = null;
-      $("#rollResult").hidden = true;
+      if ($("#die1").value && $("#die2").value) preview();
+      else {
+        $("#rollResult").hidden = true;
+        $("#rollError").textContent = "";
+      }
     };
   }
   function switchMode() {
@@ -1161,6 +1216,15 @@
     const key=e.target.dataset.set||({stamina:'stam',focus:'focus',surges:'surge'}[e.target.id]);
     if(key){if(!commit({type:'set',key,value:e.target.value.trim()===''?NaN:Number(e.target.value)}))render();}
   });
+  // The stats bar appears only while the Stamina panel is scrolled out of
+  // view, which in practice means phones, where the panel sits above Play.
+  $("#quickBar").onclick = () =>
+    $(".hero-rail .stamina").scrollIntoView({ block: "start", behavior: "smooth" });
+  if ("IntersectionObserver" in window)
+    new IntersectionObserver(([entry]) => {
+      $("#quickBar").hidden = entry.isIntersecting;
+      document.body.classList.toggle("has-quick-bar", !entry.isIntersecting);
+    }).observe($(".hero-rail .stamina"));
   learning=window.GuidedLearning.mount({getState:()=>state,showLearn:()=>showView('learn')});
   render();
   if(location.hash.startsWith('#learn'))learning.open(location.hash.split('/')[1]||'start');

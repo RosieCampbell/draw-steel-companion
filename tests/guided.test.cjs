@@ -215,14 +215,11 @@ test("practice round through the UI resolves an attack, records once, undoes, an
   p.click("#watchBeginTurn");
   p.click('[data-action="mark"]');
   p.fill("#target", "Ogre");
-  p.check("#targetConfirmed");
   p.click("#recordSimple");
   assert.equal(p.state().mark, "Ogre");
   p.click('[data-action="patient"]');
-  p.check("#targetConfirmed");
   p.fill("#die1", "5");
   p.fill("#die2", "4");
-  p.click("#resolveDice");
   assert.match(p.q("#rollResult").textContent, /8 damage/);
   assert.equal(p.state().guide.used.main, false);
   p.click("#recordRoll");
@@ -233,22 +230,23 @@ test("practice round through the UI resolves an attack, records once, undoes, an
   assert.equal(p.state().guide.used.main, false);
   assert.equal(p.w.localStorage.getItem(LIVE), raw);
 });
-test("changing dice invalidates the preview and reopening a simple action has no stale input handler", async (t) => {
+test("the result recalculates as dice change and reopening a simple action has no stale input handler", async (t) => {
   const p = await page(t);
   p.click("#start");
   p.click("#watchBeginTurn");
   p.click('[data-action="patient"]');
   p.fill("#target", "Ogre");
-  p.check("#targetConfirmed");
   p.fill("#die1", "5");
+  assert.equal(p.q("#rollResult").hidden, true, "no result until both dice are in");
   p.fill("#die2", "4");
-  p.click("#resolveDice");
+  assert.match(p.q("#rollResult").textContent, /5 damage · tier 1/);
   p.fill("#die1", "6");
+  assert.match(p.q("#rollResult").textContent, /8 damage · tier 2/);
+  p.fill("#die2", "");
   assert.equal(p.q("#rollResult").hidden, true);
   p.click("#actionDialog [data-close]");
   p.click('[data-action="mark"]');
   p.fill("#target", "Ogre");
-  p.check("#targetConfirmed");
   p.click("#recordSimple");
   assert.equal(p.state().mark, "Ogre");
 });
@@ -489,7 +487,6 @@ test("Strike Now! shows party options in Play and Learn without changing saved s
   assert.equal(p.q("#target").getAttribute("list"), "partyNames");
   // Recording still works and other actions do not show the panel
   p.fill("#target", "Gorak");
-  p.check("#targetConfirmed");
   p.click("#recordSimple");
   assert.equal(p.state().guide.used.main, true);
   assert.equal(p.state().party, undefined);
@@ -975,10 +972,8 @@ test("Battle Cry through the page: roll, surges per ally, record and Undo", asyn
   assert.equal(p.q("#target").value, "", "Battle Cry doesn't prefill the Mark");
   assert.equal(p.q("#spendSurges"), null);
   p.fill("#target", "Brummix, Gorak, Deesrak");
-  p.check("#targetConfirmed");
   p.fill("#die1", "6");
   p.fill("#die2", "5");
-  p.click("#resolveDice");
   assert.match(p.q("#rollResult").textContent, /2 surges per ally · tier 2/);
   assert.match(p.q("#rollResult").textContent, /each of you gains 2 surges/);
   const focus = p.state().focus;
@@ -1068,7 +1063,6 @@ test("This Is What We Planned For through the page: ally names, record and Undo"
   assert.equal(p.q("#target").value, "");
   assert.equal(p.q("#die1"), null, "no roll");
   p.fill("#target", "Gorak and Deesrak");
-  p.check("#targetConfirmed");
   p.click("#recordSimple");
   assert.equal(p.state().focus, 0);
   assert.equal(p.state().guide.used.maneuver, true);
@@ -1129,4 +1123,45 @@ test("Monster Bane (Beast Bane) is recorded as a title, added to older saves, an
   p.click('[data-view="learn"]');
   p.fill("#learnSearch", "Beast Bane");
   assert.match(p.q("#rule-title-monster-bane-beast-bane").textContent, /Your title.*Animal keyword/);
+});
+
+test("table usability: cards show damage, choosing an action starts the turn, and the stats bar tracks resources", async (t) => {
+  const p = await page(t);
+  p.click("#start");
+  p.click("#resetIntent");
+  const card = (name) =>
+    [...p.d.querySelectorAll("#actionCards .action-card")].find((c) => c.querySelector("h3").textContent === name);
+  // Damage and range are on the card face
+  assert.match(card("Patient Shot").querySelector(".card-stats").textContent, /Main · 15 squares · 5 \/ 8 \/ 15 damage/);
+  const hero = p.state();
+  assert.ok(
+    card("Free Strike").querySelector(".card-stats").textContent.endsWith(
+      "melee " + D.damage(hero, "freestrike").join("/") + " · bow " + D.damage(hero, "freestrike", true).join("/"),
+    ),
+  );
+  // Before the turn is recorded, cards say picking one starts it
+  assert.match(card("Patient Shot").querySelector(".starts-turn").textContent, /Starts your turn · \+2 Focus/);
+  assert.equal(card("Patient Shot").querySelector(".reason"), null);
+  assert.equal(p.state().focus, 0);
+  p.click('[data-action="patient"]');
+  assert.equal(p.state().turnTaken, true, "choosing an action recorded the turn start");
+  assert.equal(p.state().focus, 2);
+  assert.equal(p.q("#actionDialog").open, true);
+  assert.match(p.q("#actionBody .dialog-damage").textContent, /5 \/ 8 \/ 15/);
+  assert.equal(p.q("#actionBody .how-it-works").open, false, "explanation starts collapsed for rolls");
+  // Undo reverses the automatic turn start
+  p.click("#actionDialog [data-close]");
+  p.click("#undo");
+  assert.equal(p.state().turnTaken, false);
+  assert.equal(p.state().focus, 0);
+  // A card that stays unavailable after the turn starts does not start the turn
+  p.click('[data-action="planned"]');
+  assert.equal(p.state().turnTaken, false, "reading an unaffordable ability changes nothing");
+  p.click("#actionDialog [data-close]");
+  // The stats bar mirrors the rail
+  assert.equal(p.q("#qbStamina").textContent, hero.stam + "/" + D.vitals(hero).max);
+  assert.equal(p.q("#qbFocus").textContent, "0");
+  assert.equal(p.q("#qbSurges").textContent, "1");
+  assert.equal(p.q("#qbRound").textContent, "1");
+  assert.match(p.q("#modeNote").className, /practice/);
 });

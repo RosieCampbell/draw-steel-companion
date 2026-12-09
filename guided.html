@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261208-titles" />
-    <script defer src="assets/guided-engine.js?v=20261208-titles"></script>
-    <script defer src="assets/guided-learning.js?v=20261208-titles"></script>
-    <script defer src="assets/guided.js?v=20261208-titles"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-table" />
+    <script defer src="assets/guided-engine.js?v=20261209-table"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-table"></script>
+    <script defer src="assets/guided.js?v=20261209-table"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -38,6 +38,12 @@
       <div id="modeNote" class="mode-note">
         Try a round here. Practice never changes your saved hero.
       </div>
+      <button id="quickBar" class="quick-bar" type="button" aria-label="Your stats. Jump to Stamina and Focus controls" hidden>
+        <span><small>Stamina</small><b id="qbStamina">33</b></span
+        ><span><small>Focus</small><b id="qbFocus">0</b></span
+        ><span><small>Surges</small><b id="qbSurges">0</b></span
+        ><span><small id="qbRoundLabel">Round</small><b id="qbRound">–</b></span>
+      </button>
       <div class="layout">
         <aside class="hero-rail" aria-label="Your hero at a glance">
           <div class="identity">
@@ -214,8 +220,9 @@
             <div id="turnPanel" class="phase-panel" hidden>
               <div id="turnStartCard" class="callout">
                 <p>
-                  <b>Start your turn</b><br />Record its start to gain
-                  <span class="turn-focus">2</span> Focus.
+                  <b>Start your turn</b><br />Gain
+                  <span class="turn-focus">2</span> Focus. Picking an action
+                  below also starts it.
                 </p>
                 <button id="beginTurn" class="primary-button">
                   Begin my turn · +<span class="turn-focus">2</span> Focus
