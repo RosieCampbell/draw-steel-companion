@@ -27,9 +27,12 @@
     Lore: ["But I Know Who Does", "Eidetic Memory", "Expert Sage", "I’ve Read About This Place", "Linguist", "Polymath", "Specialist", "Traveling Sage"],
     Supernatural: ["Arcane Trick", "Creature Sense", "Familiar", "Invisible Force", "Psychic Whisper", "Ritualist", "Thingspeaker"],
   };
+  // Heelcutter, as first recorded from the player's treasure card (September 2026).
+  const HEELCUTTER = "Campaign heavy-weapon axe: +1 rolled damage when wielded with a heavy-weapon kit (Mountain or Panther). Against giants: a tier 3 outcome knocks them prone, and you escape their grabs automatically.";
   // One-line reminders for perks the player has chosen (Heroes, Perks;
   // condensed). Other perks point to the book.
   const PERK_NOTES = {
+    "Expert Sage": "From your Sage career. On a crafting or research project test that uses a lore skill, roll twice and use either roll.",
     "Lie Detector": "When another creature tells you something, spend 1 hero token (the party’s shared pool) to learn whether it told any knowing lies. If it did, you learn which parts were lies, but not what the truth is.",
   };
   function perkGroup(name) {
@@ -64,7 +67,7 @@
   // own words. `card` = a My turn action card; `trigger` = an Other turns entry.
   const FEATURES = {
     "Melee Superiority": { level: 2, from: "Vanguard", trigger: "superiority", text: (c) => "Your opportunity attacks drop the target’s speed to 0 until the end of the current turn. Mark benefit: when a creature marked by you tries to move or shift within reach of your melee free strike, use a free triggered action and spend 2 Focus to make a melee free strike against it." },
-    "No Dying on My Watch": { level: 2, from: "Vanguard", trigger: "nodying", text: (c, p) => "Triggered · 5 Focus · ranged 5 · one enemy who just damaged an ally. Move up to your speed toward that ally. They can spend a Recovery and gain 5 temporary Stamina per enemy you came adjacent to. Then a Might power roll: the target is frightened of that ally (save ends) if its Reason is below " + p.join(" / ") + " by tier." },
+    "No Dying on My Watch": { level: 2, from: "Vanguard", trigger: "nodying", text: (c, p) => "Triggered · 5 Focus · ranged 15 (5 + Sniper’s 10) · one enemy who just damaged an ally. Move up to your speed toward that ally. They can spend a Recovery and gain 5 temporary Stamina per enemy you came adjacent to. Then a Might power roll: the target is frightened of that ally (save ends) if its Reason is below " + p.join(" / ") + " by tier." },
     "Squad! On Me!": { level: 2, from: "Vanguard", card: "onme", text: (c) => "Maneuver · 5 Focus · 1 burst · you and each ally in it. Until the start of your next turn each target adds your Might (" + c.Might + ") to stability, and each target gains 2 surges." },
     "Out of Position": { level: 3, from: "Tactician", trigger: "outOfPosition", text: () => "When an encounter starts, even if you are surprised, use a free triggered action to Mark one enemy in your line of effect. Then slide it up to 3 squares, ignoring stability. The slide can’t harm it, leave it dying or give it a condition or other negative effect." },
     "Frontal Assault": { level: 3, from: "Tactician", card: "frontal", text: () => "Maneuver · 7 Focus · self. Until the encounter ends or you are dying: the first time on a turn that you or an ally damages your Mark, the attacker can push it up to 2 squares and then shift up to 2. An ally who Charges your Mark can use a melee strike signature or heroic ability instead of a melee free strike." },
@@ -89,10 +92,10 @@
     "Go Now and Speed Well": { level: 8, from: "Tactician", card: "gonow", text: () => "Main action · 11 Focus · ranged 10 · you or one ally. The target gains 2 surges and uses a signature or heroic ability as a free triggered action. It has a double edge, ignores damage immunity, and its potencies are 1 higher." },
     "Finish Them!": { level: 8, from: "Tactician", trigger: "finish", text: () => "Free triggered · 11 Focus · ranged 10 · one creature. Trigger: a creature that isn’t a leader or solo becomes winded. It is killed, and whoever made it winded can spend a Recovery." },
     "Floodgates Open": { level: 8, from: "Tactician", card: "floodgates", text: () => "Main action · 11 Focus · ranged 10 · three allies. Each gains 1 surge and uses a signature ability as a free triggered action, with an edge and potencies 1 higher." },
-    "I’ll Open and You’ll Close": { level: 8, from: "Tactician", card: "illopen", text: (c) => "Main action · 11 Focus · melee 1 or ranged 5 · one creature. Might power roll: 6 / 10 / 14 + Might (" + c.Might + ") damage, plus your kit bonus. Then one ally within 10 can use a heroic ability against the target as a free triggered action without spending Heroic Resource, if they have enough to pay for it. If the target drops to 0 Stamina first, they can choose another target." },
+    "I’ll Open and You’ll Close": { level: 8, from: "Tactician", card: "illopen", text: (c) => "Main action · 11 Focus · melee 1 or ranged 15 (5 + Sniper’s 10) · one creature. Might power roll: 6 / 10 / 14 + Might (" + c.Might + ") damage, plus your kit bonus. Then one ally within 10 can use a heroic ability against the target as a free triggered action without spending Heroic Resource, if they have enough to pay for it. If the target drops to 0 Stamina first, they can choose another target." },
     "Grandmaster of Arms": { level: 9, from: "Tactician", text: () => "Your kit signature abilities and kit-weapon free strikes automatically get a tier 3 outcome. Still roll: a natural 19–20 is a critical hit." },
     "No Escape": { level: 9, from: "Vanguard", card: "noescape", text: (c) => "Main action · 11 Focus · Charge, melee 1, one creature. Mark the target, then a Might power roll: 11 / 16 / 21 + Might (" + c.Might + ") damage, plus your kit bonus. As part of Charge, enemies’ spaces aren’t difficult terrain for you, and you can slide each creature you move through 1 square out of your path." },
-    "That One Is Mine!": { level: 9, from: "Vanguard", card: "thatone", text: (c) => "Main action · 11 Focus · melee 1 or ranged 5 · one creature. Mark the target, then a Might power roll: 8 / 13 / 17 + Might (" + c.Might + ") damage, plus your kit bonus. Until the encounter ends or you are dying, you can use a signature or heroic ability instead of a free strike against any creature marked by you." },
+    "That One Is Mine!": { level: 9, from: "Vanguard", card: "thatone", text: (c) => "Main action · 11 Focus · melee 1 or ranged 15 (5 + Sniper’s 10) · one creature. Mark the target, then a Might power roll: 8 / 13 / 17 + Might (" + c.Might + ") damage, plus your kit bonus. Until the encounter ends or you are dying, you can use a signature or heroic ability instead of a free strike against any creature marked by you." },
     "Command": { level: 10, from: "Tactician", text: () => "An epic resource. Each time you finish a respite, gain Command equal to the XP you gained. Spend it on your abilities as if it were Focus. When you or an ally deals rolled damage to your Mark, spend 1 Command as a free triggered action to raise the outcome one tier. When your Mark makes an ability roll, spend 1 to lower its outcome one tier. Command lasts until spent." },
     "True Focus": { level: 10, from: "Tactician", text: () => "You gain 4 Focus at the start of each of your combat turns instead of 3." },
     "Warmaster": { level: 10, from: "Tactician", text: () => "Whenever you or an ally makes an ability roll against your Mark, they roll three dice and choose two. An ally’s heroic ability that targets your Mark costs 2 less Heroic Resource (minimum 1)." },
@@ -102,7 +105,7 @@
     outOfPosition: { feature: "Out of Position", cost: 0, free: true, target: true, when: "The encounter has just started" },
     superiority: { feature: "Melee Superiority", cost: 2, free: true, mark: true, when: "Your Mark tries to move or shift within your melee reach" },
     driven: { feature: "See Your Enemies Driven Before You", cost: 2, mark: true, when: "You or an ally makes a melee strike against your Mark" },
-    nodying: { feature: "No Dying on My Watch", cost: 5, trig: true, when: "An enemy within 5 squares damages an ally" },
+    nodying: { feature: "No Dying on My Watch", cost: 5, trig: true, when: "An enemy within 15 squares damages an ally" },
     instant: { feature: "Instant Retaliation", cost: 9, free: true, when: "A creature damages an adjacent ally" },
     finish: { feature: "Finish Them!", cost: 11, free: true, when: "A creature that isn’t a leader or solo becomes winded" },
   };
@@ -134,6 +137,12 @@
   function potency(s) {
     const r = characteristics(s).Reason;
     return [r - 2, r - 1, r];
+  }
+  // Patient Shot and Pain for Pain add extra damage equal to your Might or
+  // Agility (your choice), so use the higher.
+  function kitExtra(s) {
+    const c = characteristics(s);
+    return Math.max(c.Might, c.Agility);
   }
   function surgeDamage(s) {
     return Math.max(...Object.values(characteristics(s)));
@@ -284,7 +293,7 @@
   ];
   function fresh() {
     return {
-      stam: 33,
+      stam: 30,
       temp: 0,
       rec: 10,
       focus: 0,
@@ -297,17 +306,17 @@
       level: 1,
       command: 0,
       projectPoints: 195,
-      characterChoices: {perks:[],advances:[],skills:['Strategy','Timescape','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','This Is What We Planned For'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
+      characterChoices: {perks:['Expert Sage'],advances:[],skills:['Strategy','Timescape','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','This Is What We Planned For'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
       conds: {},
       projects: [],
       items: [],
       gear: [
         {
           n: "Heelcutter",
-          d: "Campaign heavy weapon; +1 rolled damage when wielded with a heavy-weapon kit, such as Panther or Mountain.",
+          d: HEELCUTTER,
         },
       ],
-      kit2: "shining",
+      kit2: "mountain",
       inCombat: false,
       round: 0,
       turnTaken: false,
@@ -358,6 +367,8 @@
     const choices=s.characterChoices;
     if(!choices || typeof choices!=='object' || Array.isArray(choices))throw Error('Invalid character choices.');
     if(choices.perks===undefined)choices.perks=[];
+    // The Sage career's lore perk (Expert Sage) was missing from early saves.
+    if(choices.career==='Sage'&&!choices.perks.includes('Expert Sage')&&!choices.perks.some(p=>PERKS.Lore.includes(p)&&!choices.advances.some(r=>r.perk===p)))choices.perks.unshift('Expert Sage');
     if(choices.advances===undefined)choices.advances=[];
     if(!Array.isArray(choices.advances)||choices.advances.length>10||choices.advances.some(r=>!r||typeof r!=='object'||!Number.isInteger(r.level)||r.level<2||r.level>10||['perk','skill','ability'].some(k=>r[k]!==undefined&&(typeof r[k]!=='string'||r[k].length>200))))throw Error('Invalid character choices.');
     if(!Array.isArray(s.lasting)||s.lasting.length>20||s.lasting.some(v=>typeof v!=='string'||v.length>200))throw Error('Invalid lasting effects.');
@@ -390,7 +401,7 @@
       typeof s.conds !== "object" ||
       Object.entries(s.conds).some(
         ([k, v]) =>
-          !Object.hasOwn(CONDITIONS, k) || !["eot", "save"].includes(v),
+          !Object.hasOwn(CONDITIONS, k) || !["eot", "save", "until"].includes(v),
       )
     )
       throw Error("Invalid conditions.");
@@ -423,8 +434,8 @@
       }
     }
     for (const item of s.gear) {
-      if (item.n === 'Heelcutter' && item.d === 'Campaign heavy weapon; +1 damage included in Mountain numbers.')
-        item.d = 'Campaign heavy weapon; +1 rolled damage when wielded with a heavy-weapon kit, such as Panther or Mountain.';
+      if (item.n === 'Heelcutter' && (item.d === 'Campaign heavy weapon; +1 damage included in Mountain numbers.' || item.d === 'Campaign heavy weapon; +1 rolled damage when wielded with a heavy-weapon kit, such as Panther or Mountain.'))
+        item.d = HEELCUTTER;
     }
     if (raw.guide) {
       const g = raw.guide;
@@ -498,7 +509,7 @@
         intent: "help",
         blurb: "Point out the enemy your party should focus on.",
         detail:
-          "You and allies within your line of effect gain an edge against this creature while it is also within your line of effect. Mark ends if you mark another target, become dying, or the encounter ends.",
+          "You and allies within your line of effect gain an edge against this creature while it is also within your line of effect. Mark ends if you mark another target, become dying, or the encounter ends. When your Mark drops to 0 Stamina, you can mark a new target within 10 as a free triggered action.",
         target: true,
       },
       patient: {
@@ -509,7 +520,7 @@
         intent: "hurt",
         blurb: "A steady bow shot. Stronger when you stay put.",
         detail:
-          "If you do not use your move action this turn, add 2 damage. An adjacent enemy gives your ranged strike a bane.",
+          "If you do not use your move action this turn, add " + kitExtra(s) + " damage (your Might). An adjacent enemy gives your ranged strike a bane.",
         target: true,
         reach: "ranged",
       },
@@ -525,7 +536,7 @@
             : "Strike a foe and make ignoring you costly.",
         detail:
           s.kit2 === "panther" ? "Before the strike, you can move up to 3 squares straight toward the target. Add 1 damage per square moved this way. Includes Heelcutter’s +1. This movement is not shifting; check terrain and opportunity attacks." : s.kit2 === "mountain"
-            ? "Includes Heelcutter. Add 2 damage if the target damaged you since the end of your last turn."
+            ? "Includes Heelcutter. Add " + kitExtra(s) + " damage (your Might) if the target damaged you since the end of your last turn."
             : "The target is taunted by you until the end of its next turn.",
         target: true,
         reach: "melee",
@@ -538,7 +549,7 @@
         intent: "hurt",
         blurb: "A basic attack. Opportunity attacks and Charge use it too.",
         detail:
-          "Melee damage " + free.join(" / ") + " with " + KITS[s.kit2].name + "; bow " + bow.join(" / ") + " at range 15. These include Might and your kits. When something grants you a free strike outside your turn, it costs no action — just make the roll. On your own turn your signature abilities usually hit harder.",
+          "Melee damage " + free.join(" / ") + " with " + KITS[s.kit2].name + "; bow " + bow.join(" / ") + " at range 15. These include Might and your kits. An opportunity attack is a free triggered action: it doesn’t use your one triggered action, but Dazed prevents it. On your own turn your signature abilities usually hit harder.",
         target: true,
         reach: "either",
       },
@@ -659,9 +670,9 @@
       tomesquad: { type: "main", cost: 9, range: "Charge · adjacent", intent: "hurt", blurb: "Charge in and bring your allies charging behind you.", target: true, reach: "melee", after: "This is a Charge: move in a straight line first. Check terrain and opportunity attacks." },
       gonow: { type: "main", cost: 11, range: "10 squares", intent: "help", blurb: "You or an ally act now with a double edge and stronger potencies.", target: true, after: "If you target yourself, add your 2 surges with the Surges + button." },
       floodgates: { type: "main", cost: 11, range: "10 squares", intent: "help", blurb: "Three allies strike at once with an edge.", target: true },
-      illopen: { type: "main", cost: 11, range: "Adjacent or 5 squares", intent: "hurt", blurb: "Strike, then an ally follows up with a free heroic ability.", target: true, reach: "either", rangedRange: 5 },
+      illopen: { type: "main", cost: 11, range: "Adjacent or 15 squares", intent: "hurt", blurb: "Strike, then an ally follows up with a free heroic ability.", target: true, reach: "either", rangedRange: 15 },
       noescape: { type: "main", cost: 11, range: "Charge · adjacent", intent: "hurt", blurb: "Charge through anything to Mark and smash your foe.", target: true, reach: "melee", marks: true, after: "This is a Charge: move in a straight line first." },
-      thatone: { type: "main", cost: 11, range: "Adjacent or 5 squares", intent: "hurt", blurb: "Mark and strike; your strong attacks replace free strikes against Marks.", target: true, reach: "either", marks: true, rangedRange: 5, after: "Recording adds it to your lasting effects until the encounter ends or you are dying." },
+      thatone: { type: "main", cost: 11, range: "Adjacent or 15 squares", intent: "hurt", blurb: "Mark and strike; your strong attacks replace free strikes against Marks.", target: true, reach: "either", marks: true, rangedRange: 5, after: "Recording adds it to your lasting effects until the encounter ends or you are dying." },
     };
     for (const [name, f] of Object.entries(FEATURES))
       if (f.card && hasAbility(s, name))
@@ -788,8 +799,8 @@
     if (!Number.isInteger(rush) || rush < 0 || rush > 3) throw Error('Choose 0–3 squares for Devastating Rush.');
     if (rush && (s.conds.Grabbed || s.conds.Restrained || (s.conds.Slowed && rush > 2))) throw Error('Your condition prevents that much movement.');
     const bonus =
-        rush + (id === "patient" && o.hold ? 2 : 0) +
-        (id === "melee" && s.kit2 === "mountain" && o.hurt ? 2 : 0),
+        rush + (id === "patient" && o.hold ? kitExtra(s) : 0) +
+        (id === "melee" && s.kit2 === "mountain" && o.hurt ? kitExtra(s) : 0),
       dealt = damage(s, id, ranged)[tier - 1] + bonus + o.surges * surgeDamage(s);
     const riders = {
       mind: " Target is marked. If its Reason is below " + p[tier - 1] + ", it is weakened (save ends). Remind the first ally to damage your Mark before your next turn that they may spend a Recovery.",
@@ -801,7 +812,7 @@
       ][tier - 1] + " If it takes two or more of these strikes and its Reason is below " + p[2] + ", it is dazed (save ends).",
       illopen: " One ally within 10 can now use a heroic ability against it as a free triggered action without spending Heroic Resource, if they can afford it.",
       noescape: " Target is marked.",
-      thatone: " Target is marked. Until the encounter ends, I can use a signature or heroic ability instead of a free strike against my Marks.",
+      thatone: " Target is marked. Until the encounter ends or I am dying, I can use a signature or heroic ability instead of a free strike against my Marks.",
     };
     const rider =
       id === "melee" && s.kit2 === "shining"
@@ -1001,7 +1012,7 @@
           if (result.crit)
             log(
               s,
-              "Critical hit: take an additional action now; use the extra-action control.",
+              "Critical hit: take an additional main action now; use the extra-action control.",
             );
         }
         log(
@@ -1063,19 +1074,20 @@
         if (!s.inCombat || s.trig || s.conds.Dazed || s.stam <= -k.wind)
           throw Error("Your triggered action is unavailable.");
         if (event.focus && s.focus < 1) throw Error("Needs 1 Focus.");
-        if (s.conds.Slowed) throw Error("Slowed: you cannot shift, so Parry cannot move you.");
         s.trig = true;
         if (event.focus) s.focus--;
         log(
           s,
-          event.focus
-            ? "Parry (1 Focus): reach 3, shift up to 2; the target takes half the damage if you end next to them."
-            : "Parry: shift 1; the target takes half the damage if it is you or you end next to them.",
+          (event.focus
+            ? "Parry (1 Focus): reach " + (1 + characteristics(s).Reason) + (s.conds.Slowed ? ", no shift (Slowed)" : ", shift up to " + characteristics(s).Reason)
+            : "Parry: " + (s.conds.Slowed ? "no shift (Slowed)" : "shift 1")) +
+            "; the target takes half the damage if it is you or you end next to them.",
         );
         break;
       case "shake": {
         if (!hasAbility(s, "Shake It Off")) throw Error("Shake It Off is a 5th-level Vanguard feature.");
         if (s.conds.Dazed) throw Error("Dazed: you cannot take free maneuvers.");
+        if (s.inCombat && s.guide.phase !== "turn") throw Error("Shake It Off is a free maneuver: use it on your own turn.");
         if (!Number.isInteger(event.roll) || event.roll < 1 || event.roll > 6) throw Error("Enter the d6 roll, 1 to 6.");
         if (event.condition && !Object.hasOwn(s.conds, event.condition)) throw Error("That condition is not on you.");
         if (s.stam <= -k.wind) throw Error("This hero is dead.");
@@ -1168,7 +1180,7 @@
         if (!Object.hasOwn(CONDITIONS, event.name))
           throw Error("Unknown condition.");
         if (event.duration === "clear") delete s.conds[event.name];
-        else if (["save", "eot"].includes(event.duration))
+        else if (["save", "eot", "until"].includes(event.duration))
           s.conds[event.name] = event.duration;
         else throw Error("Choose a duration.");
         log(s, event.name + ": " + event.duration + ".");
