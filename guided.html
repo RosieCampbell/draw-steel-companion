@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261209-cheat3" />
-    <script defer src="assets/guided-engine.js?v=20261209-cheat3"></script>
-    <script defer src="assets/guided-learning.js?v=20261209-cheat3"></script>
-    <script defer src="assets/guided.js?v=20261209-cheat3"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-signs2" />
+    <script defer src="assets/guided-engine.js?v=20261209-signs2"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-signs2"></script>
+    <script defer src="assets/guided.js?v=20261209-signs2"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -21,7 +21,7 @@
           aria-label="Draw Steel Field Guide home"
           ><span class="sigil" aria-hidden="true">✦</span
           ><span
-            >DRAW STEEL<small>A FIELD GUIDE FOR ARAVINTHAYA</small></span
+            >DRAW STEEL</span
           ></a
         >
         <div class="mode-tools">
@@ -68,7 +68,6 @@
               <circle cx="50" cy="17" r="3" fill="#a47545" />
             </svg>
             <div>
-              <p class="eyebrow">Your tactician</p>
               <h2>Aravinthaya</h2>
               <p class="muted">Memonek · Vanguard · Level <span id="railLevel">1</span><span id="railLevelReady" class="level-ready"></span></p>
               <div id="railStats" class="rail-stats" aria-label="Characteristics"></div>
@@ -310,23 +309,15 @@
                     ><small id="parryStatus"></small>
                   </div>
                 </article>
+                <article>
+                  <span class="event-icon">⚔</span>
+                  <div>
+                    <h3>An adjacent enemy moves away without shifting</h3>
+                    <p id="freeStrikeNumbers"></p>
+                    <p id="oppSuperiority" hidden>Melee Superiority: its speed drops to 0 until the end of the turn.</p>
+                  </div>
+                </article>
               </div>
-              <details class="rule-detail">
-                <summary>What about opportunity attacks?</summary>
-                <p>
-                  If an adjacent enemy willingly moves away from you without
-                  shifting or teleporting, you may make a melee free strike. You can’t do so
-                  with a bane against them. This is a free triggered action; it
-                  doesn’t use your triggered action, but Dazed prevents it.
-                </p>
-                <p id="oppSuperiority" hidden>
-                  <b>Melee Superiority:</b> when you make an opportunity
-                  attack, the target’s speed drops to 0 until the end of the
-                  current turn.
-                </p>
-                <p id="freeStrikeNumbers"></p>
-                <button class="text-button" data-rule="turns">Combat rules →</button>
-              </details>
           </section>
           <section id="downtimePanel" aria-label="Notes and last encounter">
             <div class="plain-card">
@@ -360,7 +351,6 @@
     </div>
     <dialog id="menuDialog" aria-labelledby="menuTitle">
       <div class="dialog-header">
-        <p class="eyebrow">SETTINGS</p>
         <button class="close" data-close aria-label="Close settings">×</button>
       </div>
       <h2 id="menuTitle">Hero and backups</h2>
@@ -386,7 +376,6 @@
     </dialog>
     <dialog id="actionDialog" aria-labelledby="actionTitle">
       <div class="dialog-header">
-        <p class="eyebrow">YOUR NEXT MOVE</p>
         <button class="close" data-close aria-label="Close action">×</button>
       </div>
       <h2 id="actionTitle"></h2>

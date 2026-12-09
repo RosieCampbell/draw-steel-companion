@@ -88,9 +88,7 @@
     } catch (e) {
       saveProblem = "Not saved. Download a backup before closing.";
     }
-    $("#saveStatus").textContent =
-      saveProblem ||
-      "Saved.";
+    $("#saveStatus").textContent = saveProblem;
   }
   function conflict() {
     const latest = read(key());
@@ -176,6 +174,9 @@
     if (o.surges) list.push(o.surges + " surge" + (o.surges > 1 ? "s" : ""));
     return list;
   }
+  // Off your turn every card is unavailable for the same reason; the Begin
+  // button already says so.
+  const WAIT = "Begin your turn first.";
   const ANCESTRY = [
     "You can’t be surprised.",
     "Gain 1 surge when combat starts.",
@@ -293,7 +294,7 @@
         li("Surges:", "when you deal rolled damage, spend up to 3 for +" + highest + " damage each to one target. Or spend 2 to raise one target’s potency by 1."),
         li("Tests:", "a relevant skill adds +2. Skills don’t add to attacks."),
       ], "Rolls") +
-      sec("conditions", "Conditions", active ? "" : "You have none right now.", conditions) +
+      sec("conditions", "Conditions", "", conditions) +
       sec("numbers", "Your numbers", "", [
         li("Stamina:", v.max + " · winded at " + v.wind + " · dying at 0 or lower · dead at −" + v.wind + "."),
         li("Dying:", "you can’t Catch Breath and you’re bleeding until you’re no longer dying. You can still act; allies can help you spend Recoveries."),
@@ -309,7 +310,7 @@
       sec(
         "skills",
         "Skills",
-        "A relevant skill adds +2 to a test.",
+        "",
         skillGroups()
           .map(([g, list]) => li(g + ":", list.join(", ")))
           .concat(ch.languages.length ? [li("Languages:", ch.languages.join(", "))] : []),
@@ -358,8 +359,9 @@
     $("#modeNote").hidden = mode !== "practice";
     $("#menuMode").textContent =
       mode === "practice"
-        ? "You’re in practice. Your saved hero is untouched."
+        ? ""
         : "You’re using your saved hero.";
+    $("#menuMode").hidden = mode === "practice";
     $("#restoreTarget").textContent = mode === "practice" ? "practice" : "your saved hero";
     $("#startFocus").textContent = state.vict;
     if (document.activeElement !== $("#xpInput")) $("#xpInput").value = state.xp;
@@ -368,7 +370,7 @@
     $("#qbFocus").textContent = state.focus;
     $("#qbSurges").textContent = state.surge;
     $("#qbRound").textContent = state.inCombat ? state.round : "–";
-    $("#saveStatus").textContent = saveProblem || "Saved.";
+    $("#saveStatus").textContent = saveProblem;
     $("#undo").disabled = !history.length;
     $("#stamina").value = state.stam;
     $("#maxStamina").textContent = v.max;
@@ -541,7 +543,7 @@
             "</p>"
           : "") +
         '<p class="card-origin"><span class="origin ' + origin.scope + '">' + escapeText(origin.label) + "</span></p>" +
-        (why
+        (why && why !== WAIT
           ? '<p class="reason">' + escapeText(why) + "</p>"
           : autoStart
             ? '<p class="starts-turn">Starts your turn · +' + D.turnFocus(state) + " Focus</p>"
@@ -578,7 +580,7 @@
           ? "Slowed: you can’t shift, but it still halves damage to you or an adjacent ally."
           : "";
     $("#freeStrikeNumbers").textContent =
-      "Your melee free strike: 2d10 + " + c.Might + " Might; damage " + D.damage(state, "freestrike").join(" / ") + ".";
+      "Opportunity attack: melee free strike, " + D.damage(state, "freestrike").join(" / ") + " damage. Free; not while Dazed or with a bane against it.";
     $("#oppSuperiority").hidden = !D.hasAbility(state, "Melee Superiority");
     $("#featureEvents").innerHTML = Object.entries(D.TRIGGERS)
       .filter(([, t]) => D.hasAbility(state, t.feature))
@@ -770,7 +772,7 @@
     utility(
       "Level up to " + level,
       detail(
-        "You have " + state.xp + " XP; level " + level + " needs " + D.XP_LEVELS[level - 1] + ". You gain the level during the respite in which you reach it. Source: Heroes, Tactician (condensed).",
+        "You have " + state.xp + " XP; level " + level + " needs " + D.XP_LEVELS[level - 1] + ". You gain the level during the respite in which you reach it.",
       ) +
         "<h3>Stamina</h3>" +
         detail(

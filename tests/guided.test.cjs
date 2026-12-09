@@ -328,7 +328,7 @@ test('Learn is a searchable reference with separate character notes and no train
  assert.equal(p.q('#lessonCard'),null);
  const search=p.q('#learnSearch'); search.value='Charge';search.dispatchEvent(new p.w.Event('input'));
  assert.match(p.q('#ruleLibrary').textContent,/straight line/);
- assert.match(p.q('#ruleLibrary').textContent,/Starter Rules/);
+ assert.doesNotMatch(p.q('#ruleLibrary').textContent,/Source:/);
  search.value=''; search.dispatchEvent(new p.w.Event('input'));
  p.q('#learnScope').value='hero';p.q('#learnScope').dispatchEvent(new p.w.Event('change'));
  assert.equal(p.q('#rule-charge'),null);
@@ -1321,7 +1321,6 @@ test("cheat sheet: conditions, rolls, actions, numbers and party; active conditi
   const v = D.vitals(realFresh());
   p.click("#cheatToggle");
   const text = p.q("#cheatBody").textContent;
-  assert.match(text, /You have none right now/);
   assert.match(text, /Restrained:/);
   assert.match(text, /17\+ tier 3/);
   assert.match(text, /Natural 19 or 20:/);
