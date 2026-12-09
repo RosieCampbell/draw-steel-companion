@@ -348,12 +348,7 @@
     $("#creative").hidden = !state.inCombat;
     $("#abilitiesTitle").textContent = state.inCombat ? "What do you want to do?" : "Your abilities";
     $("#combatControls").hidden = !state.inCombat;
-    $("#roundLabel").textContent = state.inCombat
-      ? "ROUND " +
-        state.round +
-        " / " +
-        (state.turnTaken ? "TURN RECORDED" : "YOUR TURN AWAITS")
-      : "";
+    $("#roundLabel").textContent = state.inCombat ? "ROUND " + state.round : "";
     $("#playTitle").textContent = !state.inCombat
       ? state.guide.log.length
         ? "Between encounters"
@@ -398,30 +393,32 @@
     $("#nextRound").disabled = !state.inCombat;
     $("#endCombat").disabled = !state.inCombat;
     $("#endTurn").disabled = !state.inCombat || g.phase !== "turn";
-    $("#actionBudget").innerHTML = ["main", "maneuver", "move"]
-      .map(
-        (t) =>
-          '<span class="' +
-          (g.used[t] ? "used" : "") +
-          '">' +
-          (g.used[t] ? "✓ Used" : "○ Available") +
-          " · " +
-          t +
-          "</span>",
-      )
-      .join("");
     const abilities = D.abilities(state),
       ids = Object.keys(abilities).filter((id) => id !== "creative");
     const autoStart = canAutoStart(),
       ahead = autoStart ? D.apply(state, { type: "turn" }) : state;
     $("#actionCards").replaceChildren();
+    // Group by action type, so "what can I do with my maneuver?" is one glance.
+    // In combat each group says whether that action is still available.
+    const groups = { main: "Main actions", maneuver: "Maneuvers", move: "Moves" },
+      grids = {};
+    for (const [type, label] of Object.entries(groups)) {
+      if (!ids.some((id) => abilities[id].type === type)) continue;
+      const title = document.createElement("p"),
+        used = state.inCombat && g.phase === "turn" && g.used[type];
+      title.className = "action-group" + (used ? " used" : "");
+      title.innerHTML = escapeText(label) + (state.inCombat && g.phase === "turn" ? '<span class="group-state">' + (used ? "used" : "available") + "</span>" : "");
+      grids[type] = document.createElement("div");
+      grids[type].className = "action-grid";
+      $("#actionCards").append(title, grids[type]);
+    }
     for (const id of ids) {
       const a = abilities[id],
         why = state.inCombat ? D.whyUnavailable(ahead, id) : "",
         origin = D.origin(id, state),
         article = document.createElement("article");
       article.className =
-        "action-card" + (id === "mark" ? " featured" : "") + (why ? " unavailable" : "");
+        "action-card" + (why ? " unavailable" : "");
       article.innerHTML =
         '<div class="card-top"><h3>' +
         escapeText(a.name) +
@@ -448,7 +445,7 @@
         '">' +
         (!state.inCombat ? "Details" : why ? "Read ability" : "Choose this") +
         " →</button>";
-      $("#actionCards").append(article);
+      (grids[a.type] || $("#actionCards")).append(article);
     }
     $("#markHit").disabled = !state.inCombat || !state.mark || state.mUsed;
     $("#markPerk").disabled =
@@ -486,6 +483,11 @@
           '</p><button class="secondary" data-trigger="' + id + '"' + (why ? " disabled" : "") + ">Use " + escapeText(t.feature) + "</button><small>" + escapeText(why) + "</small></div></article>";
       })
       .join("");
+    // Dim reactions that can't be used right now.
+    $$("#reactionsPanel .event-list article").forEach((el) => {
+      const buttons = [...el.querySelectorAll("button")];
+      el.classList.toggle("is-unavailable", buttons.length > 0 && buttons.every((b) => b.disabled));
+    });
     $$(".turn-focus").forEach((el) => (el.textContent = D.turnFocus(state)));
     $$(".mark-focus").forEach((el) => (el.textContent = D.markFocus(state)));
     $("#characteristics").innerHTML = Object.entries(c)
