@@ -1143,7 +1143,9 @@
         s.focus--;
         log(
           s,
-          "Mark benefit: spent 1 Focus. Resolve the selected benefit with the attacker.",
+          event.benefit === "damage" && Number.isInteger(event.amount)
+            ? "Mark benefit: spent 1 Focus for +" + event.amount + " damage."
+            : "Mark benefit: spent 1 Focus. Resolve the selected benefit with the attacker.",
         );
         break;
       case "health": {

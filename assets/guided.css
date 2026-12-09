@@ -1440,3 +1440,5 @@ body.has-quick-bar #notice { top: 62px; }
 #roundLabel:empty { display: none; }
 #content:focus { outline: none; }
 .abilities-title { font-size: 27px; margin: 28px 0 16px; }
+.mark-bonus { margin: 8px 0 4px; font-weight: 600; color: var(--blue); }
+.mark-bonus .why { font-weight: 400; font-style: italic; color: var(--muted); }

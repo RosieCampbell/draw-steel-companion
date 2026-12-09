@@ -1257,3 +1257,34 @@ test("between fights: abilities are browsable and Victories and XP sit in the Ca
   assert.equal(p.q("#abilitiesTitle").textContent, "What do you want to do?");
   assert.equal(p.q("#creative").hidden, false);
 });
+
+test("attacking your Mark offers Focus for extra damage under the result, recorded as one undoable step", async (t) => {
+  const p = await page(t);
+  const reason = D.characteristics(D.fresh()).Reason;
+  p.click("#start");
+  p.click("#beginTurn");
+  p.click('[data-action="mark"]');
+  p.fill("#target", "Ogre");
+  p.click("#recordSimple");
+  // Not the Mark: no option
+  p.click('[data-action="patient"]');
+  p.fill("#target", "Goblin");
+  p.fill("#die1", "5");
+  p.fill("#die2", "4");
+  assert.equal(p.q("#markBonus"), null);
+  // The Mark: option shown, adds 2 × Reason damage and 1 Focus to the cost
+  p.fill("#target", "Ogre");
+  const base = Number(p.q(".result-number").firstChild.textContent);
+  assert.equal(p.q("#markBonus").checked, false);
+  p.check("#markBonus");
+  assert.equal(Number(p.q(".result-number").firstChild.textContent), base + 2 * reason);
+  assert.match(p.q(".say").textContent, new RegExp("deal " + (base + 2 * reason) + " damage"));
+  assert.match(p.q("#recordRoll").textContent, /spend 1 Focus/);
+  const before = p.state();
+  p.click("#recordRoll");
+  const after = p.state();
+  assert.equal(after.focus, before.focus + D.markFocus(before) - 1, "Mark hit gain, minus 1 for the benefit");
+  assert.match(after.guide.log.join(" "), new RegExp("\\+" + 2 * reason + " damage"));
+  p.click("#undo");
+  assert.equal(p.state().focus, before.focus, "one undo reverses the attack and the benefit");
+});

@@ -112,7 +112,8 @@
   function commit(event) {
     if (conflict()) return false;
     try {
-      const next = D.apply(state, event);
+      // An array applies several events as one undoable change.
+      const next = [].concat(event).reduce((s, e) => D.apply(s, e), state);
       history.push(JSON.stringify(state));
       if (history.length > 40) history.shift();
       state = next;
@@ -828,11 +829,30 @@
       };
       return;
     }
-    let prepared = null;
+    let prepared = null,
+      markBonus = false;
+    const bonusDamage = 2 * D.characteristics(state).Reason;
+    // Spending Focus on your Mark: offered right under the damage, because
+    // it is easy to forget once the dice are rolled.
+    function bonusFor(o, r) {
+      const t = (o.target || "").trim().toLowerCase();
+      if (r.damage === null || !(a.marks || (state.mark && t === state.mark.toLowerCase()))) return null;
+      try {
+        D.apply(D.apply(state, { type: "record", id, options: o }), { type: "perk", benefit: "damage", amount: bonusDamage });
+        return "";
+      } catch (e) {
+        return state.conds.Dazed ? "Dazed" : "not enough Focus";
+      }
+    }
     function preview() {
       try {
         const o = actionOptions(),
-          r = D.rollResult(state, id, o);
+          r = D.rollResult(state, id, o),
+          bonusWhy = bonusFor(o, r),
+          bonus = markBonus && bonusWhy === "",
+          total = r.damage === null ? null : r.damage + (bonus ? bonusDamage : 0),
+          say = bonus ? r.say.replace("deal " + r.damage + " damage", "deal " + total + " damage") : r.say,
+          inc = included(r, o, a).concat(bonus ? ["Mark benefit +" + bonusDamage] : []);
         prepared = o;
         $("#rollError").textContent = "";
         $("#rollResult").hidden = false;
@@ -840,18 +860,29 @@
           '<div class="result"><p class="eyebrow">SAY IT AT THE TABLE</p><div class="result-number">' +
           (r.damage === null
             ? r.surges + " <small>surge" + (r.surges > 1 ? "s" : "") + " per ally · tier " + r.tier
-            : r.damage + " <small>damage · tier " + r.tier) +
-          '</small></div><p class="say">“' +
-          escapeText(r.say) +
+            : total + " <small>damage · tier " + r.tier) +
+          "</small></div>" +
+          (bonusWhy === null
+            ? ""
+            : '<label class="checkbox mark-bonus"><input id="markBonus" type="checkbox"' +
+              (bonus ? " checked" : "") + (bonusWhy ? " disabled" : "") +
+              ">Spend 1 Focus · +" + bonusDamage + " damage (Mark)" +
+              (bonusWhy ? ' <span class="why">— ' + bonusWhy + "</span>" : "") +
+              "</label>") +
+          '<p class="say">“' +
+          escapeText(say) +
           '”</p><p class="math">' +
           escapeText(r.math) +
-          (included(r, o, a).length ? "<br>Included: " + escapeText(included(r, o, a).join(", ")) : "") +
+          (inc.length ? "<br>Included: " + escapeText(inc.join(", ")) : "") +
           '</p><button id="recordRoll" class="primary-button">Record ' +
           escapeText(a.name) +
-          (a.cost ? " · spend " + a.cost + " Focus" : "") +
+          ((a.cost || 0) + (bonus ? 1 : 0) ? " · spend " + ((a.cost || 0) + (bonus ? 1 : 0)) + " Focus" : "") +
           " →</button></div>";
+        if ($("#markBonus")) $("#markBonus").oninput = $("#markBonus").onchange = (e) => (markBonus = e.target.checked);
         $("#recordRoll").onclick = () => {
-          if (prepared && commit({ type: "record", id, options: prepared })) {
+          const events = [{ type: "record", id, options: prepared }];
+          if (bonus) events.push({ type: "perk", benefit: "damage", amount: bonusDamage });
+          if (prepared && commit(events)) {
             $("#actionDialog").close();
             notice(a.name + " recorded.");
           }
