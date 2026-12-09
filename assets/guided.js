@@ -490,7 +490,7 @@
     });
     $$(".turn-focus").forEach((el) => (el.textContent = D.turnFocus(state)));
     $$(".mark-focus").forEach((el) => (el.textContent = D.markFocus(state)));
-    $("#characteristics").innerHTML = Object.entries(c)
+    $("#characteristics").innerHTML = $("#railStats").innerHTML = Object.entries(c)
       .map(([name, n]) => "<span>" + name + " <b>" + (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0") + "</b></span>")
       .join("");
     $("#lastingBox").hidden = !state.lasting.length;
