@@ -48,7 +48,7 @@ Validation: 41 automated tests pass, including new UI coverage for temporary Sta
 
 ## Vanguard doctrine and rulebook links (December 2026)
 
-Aravinthaya switched tactical doctrine from Mastermind to Vanguard. Parry replaces Overwatch under Other turns: it uses the once-per-round triggered action, offers the 1-Focus option (melee 3, shift up to 2), and is unavailable while Dazed or Slowed. Commanding Presence replaces Studied Commander in Learn. Vanguard's skill is Gamble (interpersonal). To make room, Aravinthaya dropped Society (a Sage career skill) and kept Timescape. Saves from the first Vanguard update, which dropped Timescape instead, get Timescape back in place of Society. Saved heroes and backups recorded as Mastermind are updated to these choices when loaded; the save format is unchanged. The original sheet (index.html) was not updated.
+Aravinthaya switched tactical doctrine from Mastermind to Vanguard. Parry replaces Overwatch under Other turns: it uses the once-per-round triggered action, offers the 1-Focus option (melee 1 + Reason, shift up to Reason), and is unavailable while Dazed. While Slowed it still halves the damage, without the shift. Commanding Presence replaces Studied Commander in Learn. Vanguard's skill is Gamble (interpersonal). To make room, Aravinthaya dropped Society (a Sage career skill) and kept Timescape. Saves from the first Vanguard update, which dropped Timescape instead, get Timescape back in place of Society. Saved heroes and backups recorded as Mastermind are updated to these choices when loaded; the save format is unchanged. The original sheet (index.html) was not updated.
 
 Learn links to the player's private Google Drive copies of Heroes and the Starter Rules. They open only for the Google account that owns them; the PDFs are not part of this repository.
 
@@ -77,3 +77,13 @@ Perks you choose are listed under Level & Experience and in Learn. Lie Detector'
 Battle Cry replaced Squad! Forward! as the 3-Focus ability, and This Is What We Planned For replaced Mind Game as the 5-Focus ability, in December 2026. Saves that list the old abilities load with the new ones. The Mind Game card stays in the code for a hero who has it.
 
 Limits: the app records the outcome. Allies' effects, positions and the Director's rulings stay at the table. Command's tier changes are applied by spending it manually. The older legacy sheet does not preserve `level` or the level choices.
+
+## Accuracy pass (December 2026)
+
+Checked against Heroes, the Starter Rules and the player's past decisions. Changes:
+- **Defaults:** Mountain + Sniper (30 Stamina) is the default kit. Expert Sage (the Sage career's lore perk) is recorded as a perk, and is added to saves that lack it. Heelcutter's note includes its anti-giant riders again.
+- **Kit numbers:** Patient Shot's stand-still bonus and Pain for Pain's retaliation bonus equal Might (or Agility), not a flat 2. Sniper's +10 ranged distance applies to No Dying on My Watch, I'll Open and You'll Close, and That One Is Mine! (ranged 15).
+- **Tactician:** Parry works while Slowed (no shift) and its log uses Reason. Shake It Off is limited to your own turn in combat. The Mark card mentions the free re-mark. That One Is Mine! ends when you're dying.
+- **Core rules:** conditions can last "until removed" (Prone, Grabbed). Critical hits grant an extra main action. Opportunity attacks trigger when an adjacent enemy moves away. Surges for potency are a separate option. Bleeding from dying lasts until you're no longer dying.
+- **Learn:** Defend, Kits, Turns and Stamina follow the selected kit and level.
+- **Titles:** `characterChoices.titles` records titles as "Title: Benefit". Aravinthaya has Monster Bane: Beast Bane (earned August 2026; she confirmed Beast Bane in December). Saves without the field get it on load. Titles show in My Hero and Learn. My Hero's ancestry card includes Systematic Mind.

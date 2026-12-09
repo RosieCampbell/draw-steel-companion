@@ -4,6 +4,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { JSDOM, VirtualConsole } = require("jsdom");
 const D = require("../assets/guided-engine.js");
+// The hero's default kit is Mountain (December 2026). Most engine tests below
+// were written with Shining Armor numbers (33 Stamina, 6/9/11 free strike),
+// so D.fresh() here returns a Shining Armor hero. realFresh() is the real default.
+const realFresh = D.fresh;
+D.fresh = () => {
+  const s = realFresh();
+  s.kit2 = "shining";
+  s.stam = 33;
+  return s;
+};
 const LIVE = "ds-aravinthaya-sheet-v1",
   PRACTICE = "ds-guided-practice-v1";
 const start = () =>
@@ -281,7 +291,7 @@ test("all labels target controls and all linked local pages exist", async (t) =>
 });
 
 test('direct counters apply damage through temporary Stamina and support editing and undo without dialogs',async t=>{
- const p=await page(t);p.click('[data-quick-damage="5"]');assert.equal(p.state(PRACTICE).stam,D.fresh().stam-5);assert.equal(p.q('dialog[open]'),null);
+ const p=await page(t);p.click('[data-quick-damage="5"]');assert.equal(p.state(PRACTICE).stam,realFresh().stam-5);assert.equal(p.q('dialog[open]'),null);
  const input=p.q('#focus');input.value='7';input.dispatchEvent(new p.w.Event('change',{bubbles:true}));assert.equal(p.state(PRACTICE).focus,7);p.click('#undo');assert.equal(p.state(PRACTICE).focus,0);
  input.value='-1';input.dispatchEvent(new p.w.Event('change',{bubbles:true}));assert.equal(p.state(PRACTICE).focus,0);assert.equal(input.value,'0');
 });
@@ -325,7 +335,7 @@ test('Learn is a searchable reference with separate character notes and no train
  assert.match(p.q('#ruleLibrary').textContent,/No matching rules/);
 });
 test('temporary Stamina reports non-stacking, absorbs damage, and bleeding bypasses it', async t => {
- const p=await page(t); const initial=D.fresh().stam;
+ const p=await page(t); const initial=realFresh().stam;
  const grant=n=>{p.click('[data-stamina-extra="temp"]');p.q('#healthAmount').value=String(n);p.click('[data-health="temp"]');};
  grant(5);assert.equal(p.state(PRACTICE).temp,5);grant(3);assert.equal(p.state(PRACTICE).temp,5);assert.match(p.q('#notice').textContent,/stays at 5/);
  p.click('[data-quick-damage="1"]');assert.equal(p.state(PRACTICE).temp,4);assert.equal(p.state(PRACTICE).stam,initial);
@@ -493,7 +503,7 @@ test("Strike Now! shows party options in Play and Learn without changing saved s
   assert.ok(p.q("#rule-ability-strike .party-options"));
 });
 
-test("Vanguard: Parry uses the triggered action, optionally spends 1 Focus, and is blocked by Dazed or Slowed", () => {
+test("Vanguard: Parry uses the triggered action, optionally spends 1 Focus, is blocked by Dazed, and still works while Slowed", () => {
   let s = start();
   assert.equal(s.characterChoices.subclass, "Vanguard");
   s = D.apply(s, { type: "parry", focus: true });
@@ -504,7 +514,15 @@ test("Vanguard: Parry uses the triggered action, optionally spends 1 Focus, and 
   t.focus = 0;
   assert.throws(() => D.apply(t, { type: "parry", focus: true }), /Focus/);
   t.conds.Slowed = "eot";
-  assert.throws(() => D.apply(t, { type: "parry" }), /Slowed/);
+  // The shift is optional, so Slowed doesn't stop the damage being halved
+  const slowed = D.apply(t, { type: "parry" });
+  assert.equal(slowed.trig, true);
+  assert.match(slowed.guide.log[0], /no shift \(Slowed\).*half the damage/);
+  t.conds = { Dazed: "eot" };
+  assert.throws(() => D.apply(t, { type: "parry" }), /triggered action/);
+  // With Focus: reach 1 + Reason, shift up to Reason (Reason 3 from level 4)
+  const four = fight(levelTo(4));
+  assert.match(D.apply(four, { type: "parry", focus: true }).guide.log[0], /reach 4, shift up to 3/);
   assert.throws(() => D.apply(start(), { type: "overwatch" }));
 });
 
@@ -608,7 +626,7 @@ test("saves without a level, perks or level history load as level 1 with level-1
   assert.equal(s.level, 1);
   assert.equal(s.command, 0);
   assert.deepEqual(s.lasting, []);
-  assert.deepEqual(s.characterChoices.perks, []);
+  assert.deepEqual(s.characterChoices.perks, ["Expert Sage"], "the Sage career perk is added");
   assert.deepEqual(s.characterChoices.advances, []);
   assert.deepEqual(D.vitals(s), { max: 33, wind: 16, heal: 11, level: 1 });
   for (const [kit, max, wind, heal] of [["panther", 27, 13, 9], ["mountain", 30, 15, 10]])
@@ -832,7 +850,7 @@ test("level-up through My Hero: headers, Stamina and Learn update, and Undo rest
   const after = p.state();
   assert.equal(after.level, 2);
   assert.equal(after.stam, 42);
-  assert.deepEqual(after.characterChoices.perks, ["Spot the Tell"]);
+  assert.deepEqual(after.characterChoices.perks, ["Expert Sage", "Spot the Tell"]);
   assert.equal(p.q("#railLevel").textContent, "2");
   assert.equal(p.q("#heroLevel").textContent, "2");
   assert.equal(p.q("#maxStamina").textContent, "42");
@@ -859,7 +877,7 @@ test("level-up through My Hero: headers, Stamina and Learn update, and Undo rest
   const undone = p.state();
   assert.equal(undone.level, 1);
   assert.equal(undone.stam, 33);
-  assert.deepEqual(undone.characterChoices.perks, []);
+  assert.deepEqual(undone.characterChoices.perks, ["Expert Sage"]);
   assert.ok(!undone.characterChoices.abilities.includes("Melee Superiority"));
   assert.equal(p.q("#railLevel").textContent, "1");
   assert.equal(p.q("#maxStamina").textContent, "33");
@@ -982,7 +1000,7 @@ test("Lie Detector can be chosen at level 2 and is shown with its hero-token rem
   p.q("#levelPerk").value = "Lie Detector";
   p.q('input[name="levelAbility"][value="Squad! On Me!"]').checked = true;
   p.click("#confirmLevelUp");
-  assert.deepEqual(p.state().characterChoices.perks, ["Lie Detector"]);
+  assert.deepEqual(p.state().characterChoices.perks, ["Expert Sage", "Lie Detector"]);
   assert.match(p.q("#levelFeatures").textContent, /Lie Detector · interpersonal perk · .*spend 1 hero token.*which parts were lies/);
   p.click('[data-view="learn"]');
   p.fill("#learnSearch", "Lie Detector");
@@ -1001,10 +1019,11 @@ test("My Hero groups chosen heroic abilities apart from class features, kit abil
     "Heroic abilities you chose: Battle Cry (3 Focus), This Is What We Planned For (5 Focus), No Dying on My Watch (5 Focus, level 2)",
     "Kit signature abilities: Pain for Pain (Mountain), Patient Shot (Sniper)",
     "Class and doctrine features: Mark, Strike Now!, Parry, Melee Superiority",
-    "Perks: Lie Detector",
+    "Perks: Expert Sage, Lie Detector",
   ]);
-  assert.match(rows[4], /^Skills: Strategy, Timescape, Gamble/);
-  assert.match(rows[5], /^Languages: Axiomatic/);
+  assert.equal(rows[4], "Titles: Monster Bane: Beast Bane");
+  assert.match(rows[5], /^Skills: Strategy, Timescape, Gamble/);
+  assert.match(rows[6], /^Languages: Axiomatic/);
 });
 
 test("This Is What We Planned For replaces Mind Game: a 5-Focus maneuver for two allies, and old saves migrate", () => {
@@ -1060,4 +1079,54 @@ test("This Is What We Planned For through the page: ally names, record and Undo"
   assert.ok(p.q("#rule-ability-planned"), "Learn has the new ability");
   assert.match(p.q("#rule-ability-planned").textContent, /Your class · Tactician/);
   assert.equal(p.q("#rule-ability-mind"), null, "Learn no longer has Mind Game");
+});
+
+test("accuracy pass: Mountain is the default, kit bonuses scale with Might, Sniper range, Shake It Off on your turn, until-removed conditions", () => {
+  const f = realFresh();
+  assert.equal(f.kit2, "mountain");
+  assert.equal(f.stam, D.vitals(f).max);
+  assert.equal(f.stam, 30);
+  assert.deepEqual(f.characterChoices.perks, ["Expert Sage"]);
+  assert.match(f.gear.find((g) => g.n === "Heelcutter").d, /giants.*prone.*grabs/);
+  // Patient Shot and Pain for Pain add Might (or Agility), not a flat 2
+  const roll = { target: "Ogre", confirm: true, d1: 5, d2: 5, edges: 0, banes: 0, surges: 0, markEffect: false };
+  const one = fight(realFresh()), four = fight(levelTo(4, PICKS, realFresh()));
+  const extra = (s, id, o) => D.rollResult(s, id, { ...roll, ...o }).damage - D.rollResult(s, id, roll).damage;
+  assert.equal(extra(one, "patient", { hold: true }), 2);
+  assert.equal(extra(four, "patient", { hold: true }), 3);
+  assert.equal(extra(one, "melee", { hurt: true }), 2);
+  assert.equal(extra(four, "melee", { hurt: true }), 3);
+  assert.match(D.abilities(four).patient.detail, /add 3 damage/);
+  // Sniper's +10 ranged distance applies to Ranged Weapon heroic abilities
+  assert.match(D.FEATURES["No Dying on My Watch"].text(D.characteristics(one), D.potency(one)), /ranged 15/);
+  assert.equal(D.TRIGGERS.nodying.when, "An enemy within 15 squares damages an ally");
+  const ten = fight(levelTo(10, PICKS, realFresh()));
+  assert.equal(D.abilities(ten).thatone.range, "Adjacent or 15 squares");
+  // Shake It Off is a free maneuver: only on your own turn in combat
+  let s = levelTo(5, PICKS, realFresh());
+  s = D.apply(s, { type: "start" });
+  s.conds.Slowed = "save";
+  assert.throws(() => D.apply(s, { type: "shake", roll: 2, condition: "Slowed" }), /your own turn/);
+  s = D.apply(s, { type: "turn" });
+  assert.deepEqual(D.apply(s, { type: "shake", roll: 2, condition: "Slowed" }).conds, {});
+  // Prone can last until removed
+  const prone = D.apply(start(), { type: "condition", name: "Prone", duration: "until" });
+  assert.equal(prone.conds.Prone, "until");
+  assert.equal(D.validate(JSON.parse(JSON.stringify(prone))).conds.Prone, "until");
+});
+
+test("Monster Bane (Beast Bane) is recorded as a title, added to older saves, and explained in Learn", async (t) => {
+  assert.deepEqual(realFresh().characterChoices.titles, ["Monster Bane: Beast Bane"]);
+  const old = JSON.parse(JSON.stringify(realFresh()));
+  delete old.characterChoices.titles;
+  assert.deepEqual(D.validate(old).characterChoices.titles, ["Monster Bane: Beast Bane"]);
+  const none = JSON.parse(JSON.stringify(realFresh()));
+  none.characterChoices.titles = [];
+  assert.deepEqual(D.validate(none).characterChoices.titles, [], "a cleared list stays cleared");
+  assert.throws(() => D.validate({ ...none, characterChoices: { ...none.characterChoices, titles: [5] } }));
+  assert.match(D.titleNote("Monster Bane: Beast Bane"), /Animal keyword take a bane on strikes against you/);
+  const p = await page(t);
+  p.click('[data-view="learn"]');
+  p.fill("#learnSearch", "Beast Bane");
+  assert.match(p.q("#rule-title-monster-bane-beast-bane").textContent, /Your title.*Animal keyword/);
 });

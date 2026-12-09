@@ -153,7 +153,7 @@
     focus: (s) =>
       "Focus is your tactician resource. Start combat with Focus equal to your Victories; gain " + D.turnFocus(s) + " at the start of your turn. Two separate events can each grant more once per round: the first damage to your Mark (" + D.markFocus(s) + "), and an ally within 10 using a heroic ability (1). Unspent Focus ends with the encounter.",
     surge: (s) =>
-      "A surge can add " + D.surgeDamage(s) + " damage (your highest characteristic) to one target of rolled damage. Spend up to 3 per hit. Two surges can instead raise a potency by 1; subtract two surges directly when you choose that option. Surges disappear at encounter end.",
+      "A surge can add " + D.surgeDamage(s) + " damage (your highest characteristic) to one target of rolled damage. Spend up to 3 per hit. You can also spend 2 surges to raise one potency by 1; subtract two surges directly when you choose that option. Surges disappear at encounter end.",
     mark: "Mark is a maneuver targeting a creature within 10 squares. You and allies within your line of effect gain an edge on power rolls against it while the target is also within your line of effect. On qualifying rolled damage, spend 1 Focus for one Mark benefit.",
     edge: "One edge adds 2 to a power roll. Two edges raise the outcome by one tier instead. Banes work in reverse. Count up to two of each, then cancel them. Natural 19–20 is always tier 3.",
     recovery:
@@ -228,7 +228,9 @@
           ? " · save ends"
           : state.conds[name] === "eot"
             ? " · EoT"
-            : " · dying") +
+            : state.conds[name] === "until"
+              ? " · until removed"
+              : " · dying") +
         "</b><p>" +
         escapeText(D.CONDITIONS[name]) +
         "</p>";
@@ -365,7 +367,6 @@
       !state.inCombat ||
       state.trig ||
       !!state.conds.Dazed ||
-      !!state.conds.Slowed ||
       state.stam <= -v.wind;
     $("#markHitStatus").textContent = state.mUsed
       ? "Already gained this round."
@@ -380,7 +381,7 @@
       : state.conds.Dazed
         ? "Dazed: triggered actions are unavailable."
         : state.conds.Slowed
-          ? "Slowed: you cannot shift."
+          ? "Slowed: you can’t shift, but it still halves damage to you or an adjacent ally."
           : "Uses your one triggered action for the round.";
     $("#freeStrikeNumbers").textContent =
       "Your melee free strike: 2d10 + " + c.Might + " Might; damage " + D.damage(state, "freestrike").join(" / ") + ".";
@@ -404,6 +405,7 @@
     $("#commandBox").hidden = !D.hasAbility(state, "Command");
     $("#railCommand").value = state.command;
     $("#shakeOff").hidden = !D.hasAbility(state, "Shake It Off");
+    explainDisabled($("#shakeOff"), state.conds.Dazed ? "Dazed: no free maneuvers" : state.inCombat && g.phase !== "turn" ? "only on your own turn" : "");
     renderLevel(v);
     $("#journal").replaceChildren();
     for (const entry of g.log) {
@@ -527,6 +529,7 @@
       row("Kit signature abilities", [a.melee.name + " (" + D.KITS[state.kit2].name + ")", a.patient.name + " (Sniper)"]) +
       row("Class and doctrine features", features) +
       row("Perks", ch.perks) +
+      row("Titles", ch.titles) +
       row("Skills", ch.skills) +
       row("Languages", ch.languages);
   }
@@ -536,7 +539,7 @@
     utility(
       t.feature + " · " + (f.from === "Vanguard" ? "Your subclass" : "Your class"),
       detail(D.featureText(state, t.feature)) +
-        (id === "superiority" || id === "driven"
+        (id === "superiority"
           ? detail("Your melee free strike: 2d10 + " + D.characteristics(state).Might + " Might; damage " + D.damage(state, "freestrike").join(" / ") + ". If this is the first damage to your Mark this round, also record the Focus gain.")
           : "") +
         (t.target
@@ -737,11 +740,11 @@
         html +=
           '<label class="checkbox"><input id="hold" type="checkbox" ' +
           (state.guide.used.move ? "disabled" : "") +
-          ">I will not use my move action this turn (+2 damage).</label>";
+          ">I will not use my move action this turn (+" + Math.max(D.characteristics(state).Might, D.characteristics(state).Agility) + " damage).</label>";
       if (id === 'melee' && state.kit2 === 'panther') html += '<label for="rushSquares">Squares moved straight toward the target with this ability (+1 damage each)</label><select id="rushSquares"><option>0</option><option>1</option><option>2</option><option>3</option></select>';
       if (id === "melee" && state.kit2 === "mountain")
         html +=
-          '<label class="checkbox"><input id="hurt" type="checkbox">This foe damaged me since the end of my last turn (+2 damage).</label>';
+          '<label class="checkbox"><input id="hurt" type="checkbox">This foe damaged me since the end of my last turn (+' + Math.max(D.characteristics(state).Might, D.characteristics(state).Agility) + " damage).</label>";
       html +=
         '<div class="form-grid"><div><label for="edges">Other edges</label><select id="edges"><option>0</option><option>1</option><option>2</option></select></div><div><label for="banes">Other banes</label><select id="banes"><option>0</option><option>1</option><option>2</option></select></div></div><p class="small muted">Mark, Weakened, Prone, Restrained and the adjacent-enemy checkbox are counted for you. Add other modifiers here, including terrain, cover, fear or taunt.</p><label for="spendSurges">Surges to spend on damage (you have ' +
         state.surge +
@@ -850,7 +853,7 @@
         Object.keys(D.CONDITIONS)
           .map((n) => "<option>" + n + "</option>")
           .join("") +
-        '</select><label for="conditionDuration">Duration</label><select id="conditionDuration"><option value="save">Save ends</option><option value="eot">End of next turn (EoT)</option><option value="clear">Remove condition</option></select><p class="small muted">Track the source and timing at the table. Save ends: roll a d10 at the end of your turn; 6+ ends it. Dying bleeding stays until you are healed.</p><button id="applyCondition" class="primary-button">Update condition</button>',
+        '</select><label for="conditionDuration">Duration</label><select id="conditionDuration"><option value="save">Save ends</option><option value="eot">End of next turn (EoT)</option><option value="until">Until removed (e.g. Prone until you stand, Grabbed until you escape)</option><option value="clear">Remove condition</option></select><p class="small muted">Track the source and timing at the table. Save ends: roll a d10 at the end of your turn; 6+ ends it. Bleeding from dying lasts until you are no longer dying.</p><button id="applyCondition" class="primary-button">Update condition</button>',
     );
     $("#applyCondition").onclick = () => {
       if (
