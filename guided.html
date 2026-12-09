@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261209-design" />
-    <script defer src="assets/guided-engine.js?v=20261209-design"></script>
-    <script defer src="assets/guided-learning.js?v=20261209-design"></script>
-    <script defer src="assets/guided.js?v=20261209-design"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-cheat2" />
+    <script defer src="assets/guided-engine.js?v=20261209-cheat2"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-cheat2"></script>
+    <script defer src="assets/guided.js?v=20261209-cheat2"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -71,6 +71,7 @@
               <p class="eyebrow">Your tactician</p>
               <h2>Aravinthaya</h2>
               <p class="muted">Memonek · Vanguard · Level <span id="railLevel">1</span><span id="railLevelReady" class="level-ready"></span></p>
+              <div id="railStats" class="rail-stats" aria-label="Characteristics"></div>
             </div>
           </div>
           <div class="stamina">
@@ -257,21 +258,7 @@
               <article class="plain-card">
                 <p class="eyebrow">YOUR ANCESTRY</p>
                 <h2>Memonek</h2>
-                <ul>
-                  <li>You can’t be surprised.</li>
-                  <li>Gain 1 surge when combat starts.</li>
-                  <li>
-                    Enemies can’t move through your space unless you allow it.
-                  </li>
-                  <li>
-                    Reduce falls by 2 squares. Count one size smaller when
-                    another creature tries to force move you.
-                  </li>
-                  <li>
-                    Edge on tests to read maps, schematics and other orderly
-                    documents. Treat unknown languages as a related one you know.
-                  </li>
-                </ul>
+                <ul id="ancestryTraits"></ul>
               </article>
             </div>
             <section class="plain-card"><h2>Character choices</h2><ul id="savedChoices" class="saved-choices"></ul></section>

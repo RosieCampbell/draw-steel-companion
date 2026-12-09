@@ -1300,6 +1300,12 @@ test("cheat sheet: opens from any screen, lists Mark benefits with your numbers 
   assert.match(text, /Start of your turn: \+2/);
   assert.match(text, /Battle Cry · 3 Focus/);
   assert.match(text, /Parry:/);
+  assert.match(text, /You can’t be surprised/, "ancestry traits");
+  assert.match(text, /Lore: Strategy, Timescape/, "skills grouped by category");
+  assert.match(text, /Languages:/);
+  assert.match(text, /Expert Sage:/, "perks with what they do");
+  assert.match(text, /Monster Bane: Beast Bane:/, "titles");
+  assert.match(p.q("#ancestryTraits").textContent, /You can’t be surprised/, "Sheet keeps the traits");
   p.click("#rulesToggle");
   assert.equal(p.q("#cheatView").hidden, true, "rules replace the cheat sheet");
   assert.equal(p.q("#learnView").hidden, false);
