@@ -176,6 +176,23 @@
     if (o.surges) list.push(o.surges + " surge" + (o.surges > 1 ? "s" : ""));
     return list;
   }
+  const ANCESTRY = [
+    "You can’t be surprised.",
+    "Gain 1 surge when combat starts.",
+    "Enemies can’t move through your space unless you allow it.",
+    "Reduce falls by 2 squares. Count one size smaller when another creature tries to force move you.",
+    "Edge on tests to read maps, schematics and other orderly documents. Treat unknown languages as a related one you know.",
+  ];
+  // Your skills under the book's five skill groups, in book order.
+  function skillGroups() {
+    const skills = state.characterChoices.skills,
+      groups = Object.entries(D.SKILLS)
+        .map(([group, list]) => [group, skills.filter((n) => list.includes(n))])
+        .filter(([, list]) => list.length),
+      other = skills.filter((n) => !Object.values(D.SKILLS).flat().includes(n));
+    if (other.length) groups.push(["Other", other]);
+    return groups;
+  }
   function markBenefits() {
     const r = D.characteristics(state).Reason;
     return [
@@ -188,7 +205,8 @@
   // Everything you can do, as a static list: it doesn't depend on what has
   // been recorded, so it still helps if the Mark wasn't tracked.
   function cheatSheet() {
-    const li = (name, text) => "<li><b>" + escapeText(name) + "</b> " + escapeText(text) + "</li>",
+    const ch = state.characterChoices,
+      li = (name, text) => "<li><b>" + escapeText(name) + "</b> " + escapeText(text) + "</li>",
       sec = (title, note, items) =>
         '<section class="cheat-section"><h3>' + escapeText(title) + "</h3>" +
         (note ? '<p class="small muted">' + escapeText(note) + "</p>" : "") +
@@ -222,7 +240,24 @@
       sec("Always available", "", [
         li("Mark:", "maneuver · one creature within 10 squares. You and allies in your line of effect get an edge against it."),
         li("Free strike:", "main action · melee " + D.damage(state, "freestrike").join("/") + " or ranged " + D.damage(state, "freestrike", true).join("/") + "."),
-      ])
+      ]) +
+      sec("Memonek", "", ANCESTRY.map((t) => "<li>" + escapeText(t) + "</li>")) +
+      sec(
+        "Skills",
+        "A relevant skill adds +2 to a test.",
+        skillGroups()
+          .map(([g, list]) => li(g + ":", list.join(", ")))
+          .concat(ch.languages.length ? [li("Languages:", ch.languages.join(", "))] : []),
+      ) +
+      (ch.perks.length || ch.titles.length
+        ? sec(
+            "Perks and titles",
+            "",
+            ch.perks
+              .map((p) => li(p + ":", D.perkNote(p)))
+              .concat(ch.titles.map((t) => li(t + ":", D.titleNote(t)))),
+          )
+        : "")
     );
   }
   function canAutoStart() {
@@ -490,6 +525,7 @@
     });
     $$(".turn-focus").forEach((el) => (el.textContent = D.turnFocus(state)));
     $$(".mark-focus").forEach((el) => (el.textContent = D.markFocus(state)));
+    $("#ancestryTraits").innerHTML = ANCESTRY.map((t) => "<li>" + escapeText(t) + "</li>").join("");
     $("#characteristics").innerHTML = $("#railStats").innerHTML = Object.entries(c)
       .map(([name, n]) => "<span>" + name + " <b>" + (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0") + "</b></span>")
       .join("");
@@ -607,11 +643,7 @@
       else features.push(name);
     }
     const skillRows = () => {
-      const groups = Object.entries(D.SKILLS)
-        .map(([group, list]) => [group, ch.skills.filter((n) => list.includes(n))])
-        .filter(([, list]) => list.length);
-      const other = ch.skills.filter((n) => !Object.values(D.SKILLS).flat().includes(n));
-      if (other.length) groups.push(["Other", other]);
+      const groups = skillGroups();
       return (
         '<li><b>Skills:</b>' +
         (groups.length
