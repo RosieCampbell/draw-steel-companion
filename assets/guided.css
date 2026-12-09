@@ -1162,3 +1162,5 @@ button .why {
 .party-role,.party-reach {color:var(--muted);font-size:12px;font-weight:400}
 .party-use {color:var(--green)}
 .party-hint {font-size:12px;color:var(--muted);margin:0 0 6px}
+.rulebook-links {font-size:14px;margin:8px 0 0}
+.rulebook-links a {color:var(--blue)}

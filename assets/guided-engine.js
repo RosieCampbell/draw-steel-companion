@@ -126,7 +126,7 @@
       renown: 1,
       xp: 0,
       projectPoints: 195,
-      characterChoices: {skills:['Strategy','Society','Timescape','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Overwatch','Squad! Forward!','Mind Game'],ancestry:'Memonek',career:'Sage',subclass:'Mastermind'},
+      characterChoices: {skills:['Strategy','Society','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Squad! Forward!','Mind Game'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
       conds: {},
       projects: [],
       items: [],
@@ -187,6 +187,14 @@
     if(!choices || typeof choices!=='object' || Array.isArray(choices))throw Error('Invalid character choices.');
     for(const key of ['skills','languages','abilities']) if(!Array.isArray(choices[key])||choices[key].length>100||choices[key].some(v=>typeof v!=='string'||v.length>200))throw Error('Invalid character choices.');
     for(const key of ['ancestry','career','subclass'])if(typeof choices[key]!=='string'||choices[key].length>200)throw Error('Invalid character choices.');
+    // December 2026: Aravinthaya switched doctrine from Mastermind to Vanguard.
+    // The doctrine's lore skill (Timescape) became Gamble; Overwatch became Parry.
+    if(choices.subclass==='Mastermind'){
+      choices.subclass='Vanguard';
+      choices.skills=choices.skills.map(v=>v==='Timescape'?'Gamble':v);
+      if(!choices.skills.includes('Gamble'))choices.skills.push('Gamble');
+      choices.abilities=choices.abilities.map(v=>v==='Overwatch'?'Parry':v);
+    }
     if (!Object.hasOwn(KITS, s.kit2)) throw Error("Unknown kit.");
     if (
       !s.conds ||
@@ -335,7 +343,7 @@
         cost: 0,
         range: "Adjacent or 15 squares",
         intent: "hurt",
-        blurb: "A basic attack. Opportunity attacks, Overwatch and Charge use it too.",
+        blurb: "A basic attack. Opportunity attacks and Charge use it too.",
         detail:
           "Melee damage " + k.free.join(" / ") + " with " + k.name + "; bow 4 / 6 / 12 at range 15. These include Might and your kits. When something grants you a free strike outside your turn, it costs no action — just make the roll. On your own turn your signature abilities usually hit harder.",
         damage: k.free,
@@ -720,13 +728,18 @@
         s.focus++;
         log(s, "Ally within 10 used a heroic ability: +1 Focus.");
         break;
-      case "overwatch":
+      case "parry":
         if (!s.inCombat || s.trig || s.conds.Dazed || s.stam <= -k.wind)
           throw Error("Your triggered action is unavailable.");
+        if (event.focus && s.focus < 1) throw Error("Needs 1 Focus.");
+        if (s.conds.Slowed) throw Error("Slowed: you cannot shift, so Parry cannot move you.");
         s.trig = true;
+        if (event.focus) s.focus--;
         log(
           s,
-          "Overwatch: an ally makes a free strike during the target’s movement.",
+          event.focus
+            ? "Parry (1 Focus): reach 3, shift up to 2; the target takes half the damage if you end next to them."
+            : "Parry: shift 1; the target takes half the damage if it is you or you end next to them.",
         );
         break;
       case "perk":

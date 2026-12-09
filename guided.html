@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261202-party" />
-    <script defer src="assets/guided-engine.js?v=20261202-party"></script>
-    <script defer src="assets/guided-learning.js?v=20261202-party"></script>
-    <script defer src="assets/guided.js?v=20261202-party"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261208-vanguard" />
+    <script defer src="assets/guided-engine.js?v=20261208-vanguard"></script>
+    <script defer src="assets/guided-learning.js?v=20261208-vanguard"></script>
+    <script defer src="assets/guided.js?v=20261208-vanguard"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -64,7 +64,7 @@
             <div>
               <p class="eyebrow">Your tactician</p>
               <h2>Aravinthaya</h2>
-              <p class="muted">Memonek · Mastermind · Level 1</p>
+              <p class="muted">Memonek · Vanguard · Level 1</p>
             </div>
           </div>
           <div class="stamina">
@@ -288,14 +288,14 @@
                 <article>
                   <span class="event-icon">↗</span>
                   <div>
-                    <h3>A creature moves within 10 squares</h3>
+                    <h3>A creature damages you or an ally within 2 squares</h3>
                     <p>
-                      With Overwatch, an ally can make a free strike at any
-                      point during that movement.
+                      With Parry, shift 1 square. If the target is you, or you
+                      end next to them, they take half the damage.
                     </p>
-                    <button id="overwatch" class="secondary">
-                      Use Overwatch</button
-                    ><small id="overwatchStatus"></small>
+                    <button id="parry" class="secondary">
+                      Use Parry</button
+                    ><small id="parryStatus"></small>
                   </div>
                 </article>
               </div>
@@ -305,7 +305,7 @@
                   If an adjacent enemy willingly leaves your reach without
                   shifting, you may make a melee free strike. You can’t do so
                   with a bane against them. This is a free triggered action; it
-                  doesn’t spend Overwatch, but Dazed prevents it.
+                  doesn’t use your triggered action, but Dazed prevents it.
                 </p>
                 <p id="freeStrikeNumbers"></p>
                 <button class="text-button" data-rule="turns">Combat rules →</button>
@@ -330,7 +330,7 @@
               <p class="eyebrow">02 / MY HERO</p>
               <h1>Aravinthaya</h1>
               <p class="intro">
-                Level 1 Memonek tactician · Mastermind
+                Level 1 Memonek tactician · Vanguard
               </p>
             </div>
             <div class="feature-card">
@@ -408,7 +408,7 @@
             </details>
           </section>
           <section id="learnView" hidden>
-            <div class="section-heading"><p class="eyebrow">03 / LEARN</p><h1>Rules reference</h1><p class="intro">Search rules, conditions and abilities.</p></div>
+            <div class="section-heading"><p class="eyebrow">03 / LEARN</p><h1>Rules reference</h1><p class="intro">Search rules, conditions and abilities.</p><p class="rulebook-links"><b>Rulebooks:</b> <a href="https://drive.google.com/file/d/1ReDxIUZKHc8k20NJMQlFtkKNcyUmFhXv/view" target="_blank" rel="noopener">Heroes (PDF)</a> · <a href="https://drive.google.com/file/d/1Kg6oW9Qs-RkBX99aMeHqi2tO0JvAirDP/view" target="_blank" rel="noopener">Starter Rules (PDF)</a><br><span class="small muted">Your private Google Drive copies. Sign in to that Google account to open them.</span></p></div>
             <div class="scope-legend"><span class="origin general">Everyone</span><span>General rules.</span><span class="origin personal">Your hero</span><span>Class, ancestry and kit features.</span></div>
             <section id="learn-rules"><label for="learnSearch">Find a rule or ability</label><input id="learnSearch" type="search" placeholder="Search e.g. charge, dying, Mark"><label for="learnScope">Show</label><select id="learnScope"><option value="all">All rules</option><option value="everyone">General rules</option><option value="hero">Your hero’s features</option></select><p class="small muted">Condensed rules reference using rulebook terminology. Character notes are shown separately. Consult the source book for the complete rule.</p><p id="ruleCount" role="status" class="small muted"></p><div id="ruleLibrary"></div></section>
           </section>

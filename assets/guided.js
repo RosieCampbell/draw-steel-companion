@@ -359,10 +359,11 @@
     $("#markPerk").disabled =
       !state.inCombat || !state.mark || state.focus < 1 || !!state.conds.Dazed;
     $("#allyHeroic").disabled = !state.inCombat || state.aUsed;
-    $("#overwatch").disabled =
+    $("#parry").disabled =
       !state.inCombat ||
       state.trig ||
       !!state.conds.Dazed ||
+      !!state.conds.Slowed ||
       state.stam <= -k.wind;
     $("#markHitStatus").textContent = state.mUsed
       ? "Already gained this round."
@@ -372,11 +373,13 @@
     $("#allyStatus").textContent = state.aUsed
       ? "Already gained this round."
       : "";
-    $("#overwatchStatus").textContent = state.trig
+    $("#parryStatus").textContent = state.trig
       ? "Triggered action already used this round."
       : state.conds.Dazed
         ? "Dazed: triggered actions are unavailable."
-        : "Uses your one triggered action for the round.";
+        : state.conds.Slowed
+          ? "Slowed: you cannot shift."
+          : "Uses your one triggered action for the round.";
     $("#freeStrikeNumbers").textContent =
       "Your melee free strike: 2d10 +2; damage " + k.free.join(" / ") + ".";
     $("#journal").replaceChildren();
@@ -776,16 +779,23 @@
         "</div>",
     );
   };
-  $("#overwatch").onclick = () => {
+  $("#parry").onclick = () => {
     utility(
-      "Overwatch · Your class",
+      "Parry · Your subclass",
       detail(
-        "Confirm the moving creature is within 10 squares and line of effect. Choose an ally who can legally free-strike it during the movement. The ally resolves their own attack.",
+        "Trigger: a creature deals damage to you or an ally within melee 2. Shift 1 square. If the target is you, or you end the shift next to them, they take half the damage, and any potency on it drops by 1.",
       ) +
-        '<button id="confirmOverwatch" class="primary-button">Confirm · use triggered action</button><p class="small muted">Optional 1-Focus slow against Reason below 1: subtract 1 Focus directly if you choose that option.</p>',
+        detail(
+          "If you are the target, enter only the halved damage on your Stamina.",
+        ) +
+        '<label class="checkbox"><input id="parryFocus" type="checkbox"' +
+        (state.focus < 1 ? " disabled" : "") +
+        ">Spend 1 Focus: reach melee 3 and shift up to 2 squares.</label>" +
+        '<button id="confirmParry" class="primary-button">Confirm · use triggered action</button>',
     );
-    $("#confirmOverwatch").onclick = () => {
-      if (commit({ type: "overwatch" })) $("#utilityDialog").close();
+    $("#confirmParry").onclick = () => {
+      if (commit({ type: "parry", focus: $("#parryFocus").checked }))
+        $("#utilityDialog").close();
     };
   };
   $("#markPerk").onclick = () => {
