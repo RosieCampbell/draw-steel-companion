@@ -1021,8 +1021,9 @@ test("My Hero groups chosen heroic abilities apart from class features, kit abil
     "Class and doctrine features: Mark, Strike Now!, Parry, Melee Superiority",
     "Perks: Expert Sage, Lie Detector",
   ]);
-  assert.match(rows[4], /^Skills: Strategy, Timescape, Gamble/);
-  assert.match(rows[5], /^Languages: Axiomatic/);
+  assert.equal(rows[4], "Titles: Monster Bane: Beast Bane");
+  assert.match(rows[5], /^Skills: Strategy, Timescape, Gamble/);
+  assert.match(rows[6], /^Languages: Axiomatic/);
 });
 
 test("This Is What We Planned For replaces Mind Game: a 5-Focus maneuver for two allies, and old saves migrate", () => {
@@ -1112,4 +1113,20 @@ test("accuracy pass: Mountain is the default, kit bonuses scale with Might, Snip
   const prone = D.apply(start(), { type: "condition", name: "Prone", duration: "until" });
   assert.equal(prone.conds.Prone, "until");
   assert.equal(D.validate(JSON.parse(JSON.stringify(prone))).conds.Prone, "until");
+});
+
+test("Monster Bane (Beast Bane) is recorded as a title, added to older saves, and explained in Learn", async (t) => {
+  assert.deepEqual(realFresh().characterChoices.titles, ["Monster Bane: Beast Bane"]);
+  const old = JSON.parse(JSON.stringify(realFresh()));
+  delete old.characterChoices.titles;
+  assert.deepEqual(D.validate(old).characterChoices.titles, ["Monster Bane: Beast Bane"]);
+  const none = JSON.parse(JSON.stringify(realFresh()));
+  none.characterChoices.titles = [];
+  assert.deepEqual(D.validate(none).characterChoices.titles, [], "a cleared list stays cleared");
+  assert.throws(() => D.validate({ ...none, characterChoices: { ...none.characterChoices, titles: [5] } }));
+  assert.match(D.titleNote("Monster Bane: Beast Bane"), /Animal keyword take a bane on strikes against you/);
+  const p = await page(t);
+  p.click('[data-view="learn"]');
+  p.fill("#learnSearch", "Beast Bane");
+  assert.match(p.q("#rule-title-monster-bane-beast-bane").textContent, /Your title.*Animal keyword/);
 });

@@ -35,6 +35,13 @@
     "Expert Sage": "From your Sage career. On a crafting or research project test that uses a lore skill, roll twice and use either roll.",
     "Lie Detector": "When another creature tells you something, spend 1 hero token (the party’s shared pool) to learn whether it told any knowing lies. If it did, you learn which parts were lies, but not what the truth is.",
   };
+  // Titles (Heroes, Titles; condensed), stored as "Title: Benefit".
+  const TITLE_NOTES = {
+    "Monster Bane: Beast Bane": "Creatures with the Animal keyword take a bane on strikes against you. Earned by defeating a leader or solo creature with Reason −2 or lower.",
+  };
+  function titleNote(name) {
+    return TITLE_NOTES[name] || "See Heroes, Titles.";
+  }
   function perkGroup(name) {
     return Object.keys(PERKS).find((g) => PERKS[g].includes(name)) || "";
   }
@@ -306,7 +313,7 @@
       level: 1,
       command: 0,
       projectPoints: 195,
-      characterChoices: {perks:['Expert Sage'],advances:[],skills:['Strategy','Timescape','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','This Is What We Planned For'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
+      characterChoices: {perks:['Expert Sage'],titles:['Monster Bane: Beast Bane'],advances:[],skills:['Strategy','Timescape','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','This Is What We Planned For'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
       conds: {},
       projects: [],
       items: [],
@@ -367,12 +374,14 @@
     const choices=s.characterChoices;
     if(!choices || typeof choices!=='object' || Array.isArray(choices))throw Error('Invalid character choices.');
     if(choices.perks===undefined)choices.perks=[];
+    // Aravinthaya earned Monster Bane in August 2026 and took Beast Bane.
+    if(choices.titles===undefined)choices.titles=['Monster Bane: Beast Bane'];
     // The Sage career's lore perk (Expert Sage) was missing from early saves.
     if(choices.career==='Sage'&&!choices.perks.includes('Expert Sage')&&!choices.perks.some(p=>PERKS.Lore.includes(p)&&!choices.advances.some(r=>r.perk===p)))choices.perks.unshift('Expert Sage');
     if(choices.advances===undefined)choices.advances=[];
     if(!Array.isArray(choices.advances)||choices.advances.length>10||choices.advances.some(r=>!r||typeof r!=='object'||!Number.isInteger(r.level)||r.level<2||r.level>10||['perk','skill','ability'].some(k=>r[k]!==undefined&&(typeof r[k]!=='string'||r[k].length>200))))throw Error('Invalid character choices.');
     if(!Array.isArray(s.lasting)||s.lasting.length>20||s.lasting.some(v=>typeof v!=='string'||v.length>200))throw Error('Invalid lasting effects.');
-    for(const key of ['perks','skills','languages','abilities']) if(!Array.isArray(choices[key])||choices[key].length>100||choices[key].some(v=>typeof v!=='string'||v.length>200))throw Error('Invalid character choices.');
+    for(const key of ['perks','titles','skills','languages','abilities']) if(!Array.isArray(choices[key])||choices[key].length>100||choices[key].some(v=>typeof v!=='string'||v.length>200))throw Error('Invalid character choices.');
     for(const key of ['ancestry','career','subclass'])if(typeof choices[key]!=='string'||choices[key].length>200)throw Error('Invalid character choices.');
     // December 2026: Aravinthaya switched doctrine from Mastermind to Vanguard.
     // Vanguard's interpersonal skill is Gamble. Aravinthaya kept Timescape and
@@ -1298,6 +1307,7 @@
     SKILLS,
     perkGroup,
     perkNote,
+    titleNote,
     PARTY,
   };
 });

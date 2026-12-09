@@ -529,6 +529,7 @@
       row("Kit signature abilities", [a.melee.name + " (" + D.KITS[state.kit2].name + ")", a.patient.name + " (Sniper)"]) +
       row("Class and doctrine features", features) +
       row("Perks", ch.perks) +
+      row("Titles", ch.titles) +
       row("Skills", ch.skills) +
       row("Languages", ch.languages);
   }

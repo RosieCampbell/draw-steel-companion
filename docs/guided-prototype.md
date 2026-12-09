@@ -85,4 +85,5 @@ Checked against Heroes, the Starter Rules and the player's past decisions. Chang
 - **Kit numbers:** Patient Shot's stand-still bonus and Pain for Pain's retaliation bonus equal Might (or Agility), not a flat 2. Sniper's +10 ranged distance applies to No Dying on My Watch, I'll Open and You'll Close, and That One Is Mine! (ranged 15).
 - **Tactician:** Parry works while Slowed (no shift) and its log uses Reason. Shake It Off is limited to your own turn in combat. The Mark card mentions the free re-mark. That One Is Mine! ends when you're dying.
 - **Core rules:** conditions can last "until removed" (Prone, Grabbed). Critical hits grant an extra main action. Opportunity attacks trigger when an adjacent enemy moves away. Surges for potency are a separate option. Bleeding from dying lasts until you're no longer dying.
-- **Learn:** Defend, Kits, Turns and Stamina follow the selected kit and level. My Hero's ancestry card includes Systematic Mind.
+- **Learn:** Defend, Kits, Turns and Stamina follow the selected kit and level.
+- **Titles:** `characterChoices.titles` records titles as "Title: Benefit". Aravinthaya has Monster Bane: Beast Bane (earned August 2026; she confirmed Beast Bane in December). Saves without the field get it on load. Titles show in My Hero and Learn. My Hero's ancestry card includes Systematic Mind.
