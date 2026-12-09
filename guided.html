@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261209-table" />
-    <script defer src="assets/guided-engine.js?v=20261209-table"></script>
-    <script defer src="assets/guided-learning.js?v=20261209-table"></script>
-    <script defer src="assets/guided.js?v=20261209-table"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-plain" />
+    <script defer src="assets/guided-engine.js?v=20261209-plain"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-plain"></script>
+    <script defer src="assets/guided.js?v=20261209-plain"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -130,7 +130,6 @@
           <div class="marked">
             <span class="eyebrow">Your marked foe</span
             ><strong id="markName">No one yet</strong>
-            <p class="small muted">Your Tactician Mark applies to this creature.</p>
           </div>
           <div id="lastingBox" class="lasting" hidden>
             <span class="eyebrow">Lasting effects</span>
@@ -140,7 +139,6 @@
           <section id="commandBox" class="rail-recoveries" aria-label="Command" hidden>
             <label for="railCommand">Command</label>
             <div class="inline-counter"><button data-adjust="command" data-delta="-1" aria-label="Decrease Command">−</button><input id="railCommand" data-set="command" type="number" min="0" aria-label="Command" class="editable-stat"><button data-adjust="command" data-delta="1" aria-label="Increase Command">+</button></div>
-            <p class="small muted">Gained at each respite, equal to the XP gained.</p>
           </section>
           <div class="conditions">
             <div class="stat-label">
@@ -162,9 +160,6 @@
             <div class="section-heading">
               <p class="eyebrow" id="roundLabel">BEFORE THE FIRST ROLL</p>
               <h1 id="playTitle">Before combat</h1>
-              <p class="intro" id="playIntro">
-                Start an encounter to track your turns, Focus and actions.
-              </p>
             </div>
             <div class="phase-tabs" aria-label="Play perspective">
               <button data-phase="turn">My turn</button
@@ -179,9 +174,6 @@
               <div class="feature-card">
                 <span class="chapter">01 / GET READY</span>
                 <h2>Starting a combat encounter</h2>
-                <p>
-                  Your Tactician feature sets your starting Focus to your Victories. Your Memonek ancestry also grants 1 surge.
-                </p>
                 <div class="ready-stats">
                   <span><strong id="victories">0</strong> Victories</span
                   ><span
@@ -191,39 +183,19 @@
                 </div>
                 <div class="button-row">
                   <button id="start" class="primary-button">
-                    Begin an encounter <span aria-hidden="true">→</span></button
+                    Begin an encounter · <span id="startFocus">0</span> Focus, 1 surge <span aria-hidden="true">→</span></button
                   ><button id="recover" class="secondary">
                     Spend a Recovery
                   </button>
                 </div>
-                <p class="small muted">
-                  After a fight, spend Recoveries to heal. Your Director decides
-                  whether you earn a Victory.
-                </p>
                 <button id="respite" class="secondary">Complete a respite</button>
                 <button id="victory" class="text-button">
                   Record 1 Victory
                 </button>
               </div>
-              <div class="gentle-note">
-                <span aria-hidden="true">✦</span>
-                <p>
-                  <b>New to all of this?</b> Your job is to describe what
-                  Aravinthaya tries. The Director and the rest of the table help
-                  with what happens next.
-                  <button class="inline-link" data-view="learn">
-                    Search the rules →
-                  </button>
-                </p>
-              </div>
             </div>
             <div id="turnPanel" class="phase-panel" hidden>
-              <div id="turnStartCard" class="callout">
-                <p>
-                  <b>Start your turn</b><br />Gain
-                  <span class="turn-focus">2</span> Focus. Picking an action
-                  below also starts it.
-                </p>
+              <div id="turnStartCard" class="turn-start">
                 <button id="beginTurn" class="primary-button">
                   Begin my turn · +<span class="turn-focus">2</span> Focus
                 </button>
@@ -247,11 +219,8 @@
               <button id="creative" class="creative">
                 <span>✧</span>
                 <div>
-                  <b>Have another idea?</b
-                  ><small
-                    >Talk to the Director. Your options aren’t limited to these
-                    cards.</small
-                  >
+                  <b>Something else</b
+                  ><small>Agree it with the Director</small>
                 </div>
                 <span>→</span>
               </button>
@@ -265,7 +234,6 @@
             </div>
             <div id="watchPanel" class="phase-panel" hidden>
               <div class="watch-header">
-                <p>Confirm an event below when it happens at the table.</p>
                 <div class="button-row">
                   <button id="watchBeginTurn" class="primary-button">
                     It’s my turn · +<span class="turn-focus">2</span> Focus</button
@@ -341,10 +309,6 @@
                 <button id="endCombat" class="secondary">
                   The encounter is over
                 </button>
-                <p class="small muted">
-                  Resolve saves at the end of your own turn. New round is a
-                  separate event.
-                </p>
               </div>
             </div>
             <details class="journal">
@@ -366,10 +330,6 @@
                 Your Mark gives eligible allies an edge against one creature. You can spend Focus on heroic abilities and on benefits when that creature takes rolled damage.
               </p>
               <div class="characteristics" id="characteristics"></div>
-              <p class="small">
-                Your attacks use Might. Your Reason sets the strength of your
-                Mark benefits and potencies.
-              </p>
             </div>
             <section id="levelCard" class="plain-card" aria-labelledby="levelTitle">
               <p class="eyebrow">LEVEL &amp; EXPERIENCE</p>
@@ -379,7 +339,7 @@
               <button id="levelUp" class="primary-button" hidden>Level up to 2 →</button>
               <p id="levelNote" class="small muted"></p>
               <ul id="levelFeatures"></ul>
-              <p class="small muted">Edit XP under Campaign records. A completed respite adds your Victories to XP.</p>
+              <label class="xp-field">Experience<input type="number" min="0" step="1" data-set="xp" id="xpInput"></label>
             </section>
             <div class="hero-grid">
               <article class="plain-card">
@@ -387,14 +347,13 @@
                 <h2 id="kitName">Shining Armor + Sniper</h2>
                 <p id="kitSummary"></p>
                 <label for="kitSelect">Change after a respite</label
-                ><select id="kitSelect" aria-describedby="kitHelp">
+                ><select id="kitSelect">
                   <option value="shining">Shining Armor + Sniper</option>
                   <option value="panther">Panther + Sniper (Heelcutter)</option>
                   <option value="mountain">
                     Mountain + Sniper (Heelcutter)
                   </option>
                 </select>
-                <p id="kitHelp" class="small muted" role="status"></p>
               </article>
               <article class="plain-card">
                 <p class="eyebrow">YOUR ANCESTRY</p>
@@ -418,8 +377,8 @@
             </div>
             <div class="plain-card">
               <h2>Notes for next time</h2>
-              <label for="notes">Names, discoveries, unfinished plans</label
-              ><textarea
+              <textarea
+                aria-label="Notes for next time"
                 id="notes"
                 rows="4"
                 maxlength="20000"
@@ -427,15 +386,16 @@
               ></textarea
               ><button id="saveNotes" class="secondary">Save notes</button>
             </div>
-            <section class="plain-card"><h2>Campaign records</h2><p>Use “Spend project points” to move points from your unspent balance into a project. Editing progress directly is a correction and does not spend points.</p><p class="small muted">Balances save when you leave the field. For projects and equipment, use Save changes. Changes can be undone.</p><div id="campaignFields"></div><div id="campaignLists"></div></section>
-            <section class="plain-card"><h2>Character choices in your backup</h2><ul id="savedChoices" class="saved-choices"></ul><p class="small muted">These choices are saved in your backup. Play uses your level, kits and chosen abilities for its cards and numbers.</p></section><section class="plain-card" id="backupRestore"><h2>Upload a backup</h2><p>Choose your downloaded JSON backup. To restore your live hero, select “Use my saved hero” at the top first.</p>
-              <label for="restoreFile"
-                >Restore a hero backup (applies to the current mode)</label
+            <section class="plain-card"><h2>Campaign records</h2><div id="campaignFields"></div><div id="campaignLists"></div></section>
+            <section class="plain-card"><h2>Character choices in your backup</h2><ul id="savedChoices" class="saved-choices"></ul></section><section class="plain-card" id="backupRestore"><h2>Backups</h2>
+              <div class="backup-row"><button id="heroDownload" class="secondary" type="button">Download backup</button
               ><input
                 id="restoreFile"
+                class="visually-hidden"
                 type="file"
                 accept=".json,application/json"
-              />
+              /><label class="file-button" for="restoreFile">Restore into&nbsp;<span id="restoreTarget">practice</span>…</label></div>
+              <button id="restoreSwitch" class="text-button" type="button">Restore into your saved hero instead</button>
             </section>
             <details class="rule-detail">
               <summary>Resource adjustments</summary>
@@ -443,9 +403,8 @@
             </details>
           </section>
           <section id="learnView" hidden>
-            <div class="section-heading"><p class="eyebrow">03 / LEARN</p><h1>Rules reference</h1><p class="intro">Search rules, conditions and abilities.</p><p class="rulebook-links"><b>Rulebooks:</b> <a href="https://drive.google.com/file/d/1ReDxIUZKHc8k20NJMQlFtkKNcyUmFhXv/view" target="_blank" rel="noopener">Heroes (PDF)</a> · <a href="https://drive.google.com/file/d/1Kg6oW9Qs-RkBX99aMeHqi2tO0JvAirDP/view" target="_blank" rel="noopener">Starter Rules (PDF)</a><br><span class="small muted">Your private Google Drive copies. Sign in to that Google account to open them.</span></p></div>
-            <div class="scope-legend"><span class="origin general">Everyone</span><span>General rules.</span><span class="origin personal">Your hero</span><span>Class, ancestry and kit features.</span></div>
-            <section id="learn-rules"><label for="learnSearch">Find a rule or ability</label><input id="learnSearch" type="search" placeholder="Search e.g. charge, dying, Mark"><label for="learnScope">Show</label><select id="learnScope"><option value="all">All rules</option><option value="everyone">General rules</option><option value="hero">Your hero’s features</option></select><p class="small muted">Condensed rules reference using rulebook terminology. Character notes are shown separately. Consult the source book for the complete rule.</p><p id="ruleCount" role="status" class="small muted"></p><div id="ruleLibrary"></div></section>
+            <div class="section-heading"><p class="eyebrow">03 / LEARN</p><h1>Rules reference</h1><p class="rulebook-links"><b>Rulebooks:</b> <a href="https://drive.google.com/file/d/1ReDxIUZKHc8k20NJMQlFtkKNcyUmFhXv/view" target="_blank" rel="noopener">Heroes (PDF)</a> · <a href="https://drive.google.com/file/d/1Kg6oW9Qs-RkBX99aMeHqi2tO0JvAirDP/view" target="_blank" rel="noopener">Starter Rules (PDF)</a></p></div>
+            <section id="learn-rules"><label for="learnSearch">Find a rule or ability</label><input id="learnSearch" type="search" placeholder="Search e.g. charge, dying, Mark"><label for="learnScope">Show</label><select id="learnScope"><option value="all">All rules</option><option value="everyone">General rules</option><option value="hero">Your hero’s features</option></select><p id="ruleCount" role="status" class="small muted"></p><div id="ruleLibrary"></div></section>
           </section>
           <footer class="page-footer">
             An unofficial Draw Steel play companion. Draw Steel™ &amp; © MCDM

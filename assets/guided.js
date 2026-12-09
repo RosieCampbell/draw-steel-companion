@@ -92,9 +92,7 @@
     }
     $("#saveStatus").textContent =
       saveProblem ||
-      (mode === "practice"
-        ? "Practice saved separately."
-        : "Hero saved in this browser.");
+      "Saved.";
   }
   function conflict() {
     const latest = read(key());
@@ -162,6 +160,18 @@
   };
   // In combat, before your turn is recorded, choosing an action records the
   // turn start first (Focus gain included) so the player skips a separate tap.
+  // Modifiers the tracker applied on its own, listed under the roll result.
+  function included(r, o, a) {
+    const list = [];
+    if (r.markEdge) list.push("Mark edge");
+    if (o.adjacent && (a.reach === "ranged" || o.ranged)) list.push("adjacent-enemy bane");
+    for (const c of ["Weakened", "Prone", "Restrained"])
+      if (state.conds[c] && (c !== "Prone" || r.damage !== null)) list.push(c + " bane");
+    if (o.hold) list.push("holding still");
+    if (o.hurt) list.push("Pain for Pain bonus");
+    if (o.surges) list.push(o.surges + " surge" + (o.surges > 1 ? "s" : ""));
+    return list;
+  }
   function canAutoStart() {
     return state.inCombat && !state.turnTaken && state.guide.phase !== "turn";
   }
@@ -186,21 +196,19 @@
       mode === "practice" ? "Practice" : "Live hero";
     $("#switchMode").textContent =
       mode === "practice" ? "Use my saved hero" : "Return to practice";
-    $("#modeNote").textContent =
-      mode === "practice"
-        ? "Practice mode · not your saved hero. Changes here never touch it."
-        : "Live hero · changes save in this browser.";
-    $("#modeNote").classList.toggle("practice", mode === "practice");
+    $("#modeNote").textContent = "Practice · not your saved hero";
+    $("#modeNote").hidden = mode !== "practice";
+    $("#modeNote").classList.add("practice");
+    $("#restoreTarget").textContent = mode === "practice" ? "practice" : "your saved hero";
+    $("#restoreSwitch").hidden = mode !== "practice";
+    $("#startFocus").textContent = state.vict;
+    if (document.activeElement !== $("#xpInput")) $("#xpInput").value = state.xp;
     $("#qbStamina").textContent = state.stam + "/" + v.max;
     $("#qbStamina").classList.toggle("low", state.stam <= v.wind);
     $("#qbFocus").textContent = state.focus;
     $("#qbSurges").textContent = state.surge;
     $("#qbRound").textContent = state.inCombat ? state.round : "–";
-    $("#saveStatus").textContent =
-      saveProblem ||
-      (mode === "practice"
-        ? "Practice saved separately."
-        : "Hero saved in this browser.");
+    $("#saveStatus").textContent = saveProblem || "Saved.";
     $("#undo").disabled = !history.length;
     $("#stamina").value = state.stam;
     $("#maxStamina").textContent = v.max;
@@ -287,12 +295,6 @@
           : state.guide.log.length
             ? "Between encounters"
             : "Before combat";
-    $("#playIntro").textContent =
-      phase === "turn"
-        ? "Choose an action below. Your available actions and Focus are tracked here."
-        : phase === "watch"
-          ? "Record your class triggers when their conditions are met."
-          : "Check your resources, recover, or start an encounter.";
     $("#victories").textContent = state.vict;
     $("#recoveries").textContent = state.rec;
     $("#recoveryValue").textContent = v.heal;
@@ -461,9 +463,9 @@
         : "");
     $("#kitSelect").value = state.kit2;
     $("#kitSelect").disabled = state.inCombat;
-    $("#kitHelp").textContent = state.inCombat
-      ? "Locked during combat. After a 24-hour respite, record it in Play before changing kits."
-      : "Change only after a completed respite. You can record the respite in Play; this selector relies on you to confirm the timing.";
+    $('label[for="kitSelect"]').textContent = state.inCombat
+      ? "Change after a respite — locked during combat"
+      : "Change after a respite";
     if (document.activeElement !== $("#notes")) $("#notes").value = g.notes;
     $("#adjustments").innerHTML = ["focus", "surge", "rec", "vict", "tok"]
       .map(
@@ -644,13 +646,13 @@
         })
       ) {
         $("#utilityDialog").close();
-        notice("Level " + state.level + " recorded. Undo is available.");
+        notice("Level " + state.level + " recorded.");
       }
     };
   }
   function renderCampaign() {
     renderChoices();
-    const names={wealth:'Wealth',renown:'Renown',xp:'Experience',projectPoints:'Unspent project points'};
+    const names={wealth:'Wealth',renown:'Renown',projectPoints:'Unspent project points'};
     $('#campaignFields').innerHTML=Object.entries(names).map(([key,label])=>'<label>'+label+'<input type="number" min="0" step="1" data-set="'+key+'" value="'+state[key]+'"></label>').join('');
     const schemas = {
       projects: {n: 'Project name', p: 'Progress (manual correction)', g: 'Goal', status: 'Status', d: 'Project notes'},
@@ -731,9 +733,6 @@
       "</details>";
     if (id === "strike") html += window.GuidedLearning.partyBlock();
     if (id === "creative") {
-      html += detail(
-        "Describe what you want to accomplish. Ask the Director for the action cost and roll. Record any resource changes in My Hero, and look up general actions in Learn.",
-      );
       $("#actionBody").innerHTML = html;
       openDialog($("#actionDialog"));
       return;
@@ -755,14 +754,17 @@
           '"',
           "&quot;",
         ) +
-        '" placeholder="A name you’ll recognize"><p class="small muted field-hint">Check range and line of effect before you roll.</p>' +
+        '" placeholder="A name you’ll recognize">' +
         (id === "strike"
           ? '<datalist id="partyNames">' +
             D.PARTY.map((h) => '<option value="' + escapeText(h.name) + '">').join("") +
             "</datalist>"
           : "");
-    const diceInputs =
-        '<fieldset class="dice-row"><legend>Your 2d10</legend><button id="rollDice" class="primary-button" type="button">Roll for me</button><span class="dice-or">or enter</span><input id="die1" type="number" min="1" max="10" inputmode="numeric" aria-label="First d10"><input id="die2" type="number" min="1" max="10" inputmode="numeric" aria-label="Second d10"></fieldset>',
+    const stat = a.roll || "Might",
+      statValue = D.characteristics(state)[stat],
+      diceInputs =
+        '<fieldset class="dice-row"><legend>2d10 + ' + stat + " (" + (statValue < 0 ? "−" + -statValue : "+" + statValue) + ")</legend>" +
+        '<button id="rollDice" class="primary-button" type="button">Roll for me</button><span class="dice-or">or enter</span><input id="die1" type="number" min="1" max="10" inputmode="numeric" aria-label="First d10"><input id="die2" type="number" min="1" max="10" inputmode="numeric" aria-label="Second d10"></fieldset>',
       choice = (sel, label, max) =>
         '<div><label for="' + sel + '">' + label + '</label><select id="' + sel + '">' +
         Array.from({ length: max + 1 }, (_, n) => "<option>" + n + "</option>").join("") +
@@ -772,9 +774,6 @@
       html +=
         diceInputs +
         '<div class="modifier-row">' + choice("edges", "Edges", 2) + choice("banes", "Other banes", 2) + "</div>" +
-        '<p class="small muted">Power roll + ' +
-        a.roll +
-        " (" + D.characteristics(state)[a.roll] + "). Weakened and Restrained are counted for you. No damage, so surges and your Mark’s edge don’t apply.</p>" +
         results;
     else if (a.reach) {
       if (a.reach === "either")
@@ -785,10 +784,8 @@
         '<div class="modifier-row">' + choice("edges", "Other edges", 2) + choice("banes", "Other banes", 2) +
         choice("spendSurges", "Surges (have " + state.surge + ")", Math.min(3, state.surge)) +
         "</div>" +
-        '<label class="checkbox"><input id="markEffect" type="checkbox" checked>Mark’s line-of-effect requirements are met. ' +
-        (a.marks
-          ? a.name + " applies Mark before the roll."
-          : "An edge is included if this is your Mark.") +
+        '<label class="checkbox" id="markEdgeRow"><input id="markEffect" type="checkbox" checked>Mark edge · your Mark is in your line of effect' +
+        (a.marks ? " (this marks the target first)" : "") +
         "</label>";
       if (a.reach !== "melee")
         html +=
@@ -802,9 +799,7 @@
       if (id === "melee" && state.kit2 === "mountain")
         html +=
           '<label class="checkbox"><input id="hurt" type="checkbox">This foe damaged me since the end of my last turn (+' + Math.max(D.characteristics(state).Might, D.characteristics(state).Agility) + " damage).</label>";
-      html +=
-        '<p class="small muted">Mark, Weakened, Prone, Restrained and the adjacent-enemy box are counted for you. Add cover, terrain, fear or taunt under Other edges and banes.</p>' +
-        results;
+      html += results;
     } else
       html +=
         '<button id="recordSimple" class="primary-button">Record ' +
@@ -838,17 +833,15 @@
           escapeText(r.say) +
           '”</p><p class="math">' +
           escapeText(r.math) +
-          (r.damage === null
-            ? "<br>Each ally adds the surges to their own tracker."
-            : "<br>Damage includes Might, kit bonuses and " + o.surges + " surge(s)." +
-              (r.markEdge ? " Mark edge included." : "")) +
-          '</p><button id="recordRoll" class="primary-button">Record action' +
+          (included(r, o, a).length ? "<br>Included: " + escapeText(included(r, o, a).join(", ")) : "") +
+          '</p><button id="recordRoll" class="primary-button">Record ' +
+          escapeText(a.name) +
           (a.cost ? " · spend " + a.cost + " Focus" : "") +
-          ' →</button><p class="small muted">Recording updates your action, Focus and surges together. Rolling alone changes nothing.</p></div>';
+          " →</button></div>";
         $("#recordRoll").onclick = () => {
           if (prepared && commit({ type: "record", id, options: prepared })) {
             $("#actionDialog").close();
-            notice("Action recorded. Undo is available.");
+            notice(a.name + " recorded.");
           }
         };
       } catch (e) {
@@ -864,7 +857,14 @@
     };
     // Recalculate as soon as both dice are entered and whenever a modifier
     // changes, so the result always matches what is on screen.
+    const markRow = () => {
+      if (!$("#markEdgeRow")) return;
+      const t = ($("#target")?.value || "").trim().toLowerCase();
+      $("#markEdgeRow").hidden = !a.marks && !(state.mark && t === state.mark.toLowerCase());
+    };
+    markRow();
     $("#actionBody").oninput = $("#actionBody").onchange = () => {
+      markRow();
       prepared = null;
       if ($("#die1").value && $("#die2").value) preview();
       else {
@@ -874,32 +874,27 @@
     };
   }
   function switchMode() {
-    const next = mode === "practice" ? "live" : "practice";
+    const next = mode === "practice" ? "live" : "practice",
+      go = () => {
+        mode = next;
+        saveProblem = "";
+        history = [];
+        load();
+        try {
+          localStorage.setItem("ds-guided-mode", mode);
+        } catch (e) {}
+        $("#utilityDialog").open && $("#utilityDialog").close();
+        render();
+      };
+    // Switching is harmless and reversible; only starting a brand-new saved
+    // hero needs a warning.
+    if (next === "practice" || read(LIVE)) return go();
     utility(
-      next === "live" ? "Use your saved hero?" : "Return to practice?",
-      detail(
-        next === "live"
-          ? read(LIVE)
-            ? "Actions will update your saved hero. Your practice encounter stays separate."
-            : "There is no saved hero at this address yet. Live mode will start a fresh hero. To bring an existing session here, switch modes and restore its JSON backup under My Hero. Practice stays separate."
-          : "Your live hero stays saved. You’ll return to your separate practice encounter.",
-      ) +
-        '<button id="confirmMode" class="primary-button">' +
-        (next === "live" ? "Use my saved hero" : "Return to practice") +
-        "</button>",
+      "No saved hero here yet",
+      detail("This starts a new hero. To bring yours here, restore its backup after switching.") +
+        '<button id="confirmMode" class="primary-button">Start a new saved hero</button>',
     );
-    $("#confirmMode").onclick = () => {
-      mode = next;
-      saveProblem = "";
-      history = [];
-      load();
-      try {
-        localStorage.setItem("ds-guided-mode", mode);
-      } catch (e) {}
-      view = "play";
-      $("#utilityDialog").close();
-      render();
-    };
+    $("#confirmMode").onclick = go;
   }
   function conditionDialog() {
     utility(
@@ -908,7 +903,7 @@
         Object.keys(D.CONDITIONS)
           .map((n) => "<option>" + n + "</option>")
           .join("") +
-        '</select><label for="conditionDuration">Duration</label><select id="conditionDuration"><option value="save">Save ends</option><option value="eot">End of next turn (EoT)</option><option value="until">Until removed (e.g. Prone until you stand, Grabbed until you escape)</option><option value="clear">Remove condition</option></select><p class="small muted">Track the source and timing at the table. Save ends: roll a d10 at the end of your turn; 6+ ends it. Bleeding from dying lasts until you are no longer dying.</p><button id="applyCondition" class="primary-button">Update condition</button>',
+        '</select><label for="conditionDuration">Duration</label><select id="conditionDuration"><option value="save">Save ends</option><option value="eot">End of next turn (EoT)</option><option value="until">Until removed (e.g. Prone until you stand, Grabbed until you escape)</option><option value="clear">Remove condition</option></select><p class="small muted">Save ends: d10 at the end of your turn, 6+ ends it.</p><button id="applyCondition" class="primary-button">Update condition</button>',
     );
     $("#applyCondition").onclick = () => {
       if (
@@ -938,25 +933,14 @@
     notice("Backup downloaded.");
   }
   function endTurn() {
-    if (commit({ type: "watch" })) {
-      const saves = Object.keys(state.conds).filter(
-        (n) => state.conds[n] === "save",
-      );
-      utility(
-        "Before you pass the turn.",
-        detail(
-          saves.length
-            ? "Roll a d10 for each save-ends condition: " +
-                saves.join(", ") +
-                ". A 6+ ends that effect."
-            : "No save-ends conditions are recorded. Check for effects ending now.",
-        ) +
-          detail(
-            "Resolve bleeding from your actions and any EoT effects with the table. Use Conditions to remove an effect that ended.",
-          ) +
-          '<button class="primary-button" data-close>Watch the next turn →</button>',
-      );
-    }
+    if (!commit({ type: "watch" })) return;
+    const saves = Object.keys(state.conds).filter((n) => state.conds[n] === "save");
+    if (!saves.length) return notice("Turn finished.");
+    utility(
+      "Saving throws",
+      detail("Roll a d10 for each: " + saves.join(", ") + ". 6+ ends it.") +
+        '<button class="primary-button" data-close>Done</button>',
+    );
   }
   const clickEvents = {
     start: { type: "start" },
@@ -974,7 +958,7 @@
       if (commit(event)) notice(state.guide.log[0]);
     };
   $('#grantedRecovery').onclick = () => {
-    utility('Spend a Recovery granted by an ability', detail('Use this when an ally’s ability or another effect lets you spend one of your Recoveries. This spends 1 Recovery and restores up to '+D.vitals(state).heal+' Stamina, without using your maneuver. It does not grant permission on its own.') + '<button id="confirmGrantedRecovery" class="primary-button">Spend 1 Recovery and heal</button>');
+    utility('Spend a Recovery granted by an ability', detail('When an ally’s ability lets you spend a Recovery. Doesn’t use your maneuver.') + '<button id="confirmGrantedRecovery" class="primary-button">Spend 1 Recovery · +'+D.vitals(state).heal+' Stamina</button>');
     $('#confirmGrantedRecovery').onclick = () => {if(commit({type:'grantedRecovery'}))$('#utilityDialog').close();};
   };
   $('#respite').onclick = () => {
@@ -1001,7 +985,8 @@
   };
   $("#conditionOpen").onclick = conditionDialog;
   $("#switchMode").onclick = switchMode;
-  $("#download").onclick = download;
+  $("#download").onclick = $("#heroDownload").onclick = download;
+  $("#restoreSwitch").onclick = switchMode;
   $("#resetIntent").onclick = () => {
     intent = "all";
     render();
@@ -1024,10 +1009,7 @@
   $("#extraAction").onclick = () => {
     utility(
       "An extra action or a correction.",
-      detail(
-        "Use this only when a rule grants an extra action, such as a critical hit, or to correct the tracker. It does not grant extra actions by itself.",
-      ) +
-        '<p><b>Trade your available main action</b> for another maneuver or move:</p><div class="button-row"><button class="secondary" data-trade="maneuver">Main → maneuver</button><button class="secondary" data-trade="move">Main → move</button></div><p>Or record an action granted by a rule / correct a mistake:</p><div class="button-row">' +
+        '<p><b>Trade your main action</b></p><div class="button-row"><button class="secondary" data-trade="maneuver">Main → maneuver</button><button class="secondary" data-trade="move">Main → move</button></div><p><b>A rule granted an extra action, or a correction</b></p><div class="button-row">' +
         ["main", "maneuver", "move"]
           .map(
             (slot) =>
@@ -1089,7 +1071,7 @@
       saveProblem = "";
       saved();
       render();
-      notice("Backup restored. Undo is available.");
+      notice("Backup restored.");
     } catch (e) {
       notice("Could not restore: " + e.message);
     }
@@ -1134,7 +1116,7 @@
     if (b.dataset.quickDamage || b.dataset.quickHeal) { commit({type:'health',kind:b.dataset.quickDamage?'damage':'heal',amount:Number(b.dataset.quickDamage||b.dataset.quickHeal)});return; }
     if (b.dataset.allocate !== undefined) {
       const index=Number(b.dataset.allocate), project=state.projects[index];
-      utility('Spend project points',detail(((project.prerequisites||[]).some(r=>!r.met)?'Some prerequisites are still marked unmet. Confirm eligibility with your Director before spending. ':'')+'Allocate points to '+project.n+'. This subtracts from your unspent balance and adds to this project’s progress together. Confirm any project requirements with your Director. You have '+state.projectPoints+' points available.')+'<label for="allocateAmount">Points to spend</label><input id="allocateAmount" type="number" min="1" value="1"><button id="confirmAllocation" class="primary-button">Allocate points</button>');
+      utility('Spend project points',((project.prerequisites||[]).some(r=>!r.met)?detail('Some prerequisites are still unmet.'):'')+'<label for="allocateAmount">Points to spend on '+escapeText(project.n)+' · '+state.projectPoints+' available</label><input id="allocateAmount" type="number" min="1" value="1"><button id="confirmAllocation" class="primary-button">Allocate points</button>');
       $('#confirmAllocation').onclick=()=>{if(commit({type:'allocateProject',index,amount:Number($('#allocateAmount').value)}))$('#utilityDialog').close();};return;
     }
     if (b.dataset.list) {
@@ -1160,8 +1142,8 @@
       const temporary = b.dataset.staminaExtra === 'temp';
       utility(temporary ? 'Temporary Stamina' : 'Bleeding / direct Stamina loss',
         detail(temporary
-          ? 'Only add this when an ability or effect grants temporary Stamina. It is a separate buffer, not healing. Your damage buttons use it first automatically. A new amount replaces the old buffer only if larger; the amounts do not add together.'
-          : 'Enter the Stamina loss specified by the effect. This bypasses temporary Stamina. For ordinary damage, use the minus buttons instead.') +
+          ? 'Doesn’t stack: the higher amount stays. Damage uses it first.'
+          : 'Skips temporary Stamina.') +
         '<label for="healthAmount">' + (temporary ? 'Temporary Stamina granted' : 'Stamina lost') + '</label><input id="healthAmount" type="number" min="1" max="9999" value="1"><button class="primary-button" data-health="' + (temporary ? 'temp' : 'loss') + '">' + (temporary ? 'Apply temporary Stamina' : 'Record Stamina loss') + '</button>');
       return;
     }
