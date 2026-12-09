@@ -48,7 +48,7 @@ Keep the live sheet as the entry point. Avoid making it a character builder, gen
 
 ## Suggested session check
 
-Before the session, download a backup. On the usual device, try: record 13 damage with 5 temporary Stamina; find Overwatch; mark a creature; take the once-per-round Focus gain before your own turn; start your turn; begin a new round; apply Dazed; end combat at negative Stamina; spend a Recovery; restore the backup. Observe whether each action is easy to find and whether the resulting state is unsurprising. Also verify that a normal JSON download opens correctly on that device.
+Before the session, download a backup. On the usual device, try: record 13 damage with 5 temporary Stamina; find Parry; mark a creature; take the once-per-round Focus gain before your own turn; start your turn; begin a new round; apply Dazed; end combat at negative Stamina; spend a Recovery; restore the backup. Observe whether each action is easy to find and whether the resulting state is unsurprising. Also verify that a normal JSON download opens correctly on that device.
 
 ## Verification and limits
 

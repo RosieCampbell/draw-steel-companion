@@ -16,7 +16,7 @@ This is a working vertical slice through a combat round, not a replacement for e
 4. Read the result aloud. The calculation is shown beneath it. Previewing does not spend anything.
 5. Record the action. Main action, surges and the first Mark-damage Focus gain update together. Undo reverses the whole operation.
 6. Finish your turn. Resolve any saves/EoT effects using the reminder.
-7. During other turns, record the ally heroic trigger, a Mark benefit, or Overwatch when the table confirms their requirements.
+7. During other turns, record the ally heroic trigger, a Mark benefit, or Parry when the table confirms their requirements.
 8. Start a new round separately from beginning your turn, or end combat and spend a Recovery.
 
 My Hero includes kit selection after a respite, notes, manual resource adjustments and JSON restore. Downloads are available in both modes and labeled as practice or hero backups. Learn contains five scenarios, a searchable rules and ability library, test and attack roll practice, flashcards with saved review intervals, and a 12-question quiz. Rules distinguish Everyone from personal class, ancestry and kit features. Damage tables explain the characteristic, kit and item contributions separately from the power roll. Stamina, Focus and surges are editable inline, with damage/healing shortcuts. My Hero includes editable campaign values, projects, consumables and equipment.
@@ -24,7 +24,7 @@ My Hero includes kit selection after a respite, notes, manual resource adjustmen
 ## Intentional limits
 
 - The app does not know enemy defenses, positions, potency resistance or ally resources. Confirm requirements at the table; targets resolve their own damage mitigation, healing and movement.
-- Mark, Patient Shot, the active melee signature, Mind Game, basic Strike Now!, Squad! Forward!, Move, Disengage, Catch Breath and Defend are represented. Other maneuvers, upgraded Strike Now!, Overwatch’s slow rider and potency surges use the integrated rules/manual adjustments.
+- Mark, Patient Shot, the active melee signature, Mind Game, basic Strike Now!, Squad! Forward!, Move, Disengage, Catch Breath and Defend are represented. Other maneuvers, upgraded Strike Now! and potency surges use the integrated rules/manual adjustments.
 - Conditions remind and restrict some obvious actions; conditional banes from fear, taunt, grabs and terrain must be entered manually. Saving throws and effect expiration are not automatic. Movement is recorded as an action, not tracked square by square.
 - A granted-extra-action/manual-correction control is explicit. It does not grant permission to take extra actions; the table determines that. Main-action trade-down is supported.
 - Local preview and the published site have different browser storage. To transfer a live session between addresses, use a JSON backup. No network or account synchronization exists.
@@ -45,3 +45,9 @@ Reviewed guided Play, My Hero and Learn, resource/action calculations, practice/
 Fixed Strike Now!’s manual upgrade instruction (5 Focus, not 2), a stale lesson link, unclear temporary-Stamina feedback, and editing state carrying across character loads. Added explicit completed-respite recording: 24-hour confirmation, full Stamina/Recoveries, Victories converted to XP, and Undo. Kit selection remains available outside combat with an explicit timing reminder; it does not enforce a respite timestamp. Save notifications respect storage errors.
 
 Validation: 41 automated tests pass, including new UI coverage for temporary Stamina and completed respites. Browser discovery still returns “No browser is available.” Visual, touch and screen-reader verification remains outstanding. This is a reviewed companion reference, not a complete rules implementation: positioning, target legality, damage mitigation, saving throws, lasting effects, and respite activities still require table resolution. Strike Now!’s upgrade and Overwatch’s optional spend remain manual adjustments.
+
+## Vanguard doctrine and rulebook links (December 2026)
+
+Aravinthaya switched tactical doctrine from Mastermind to Vanguard. Parry replaces Overwatch under Other turns: it uses the once-per-round triggered action, offers the 1-Focus option (melee 3, shift up to 2), and is unavailable while Dazed or Slowed. Commanding Presence replaces Studied Commander in Learn. The doctrine skill changed from Timescape (lore) to Gamble (interpersonal). Saved heroes and backups recorded as Mastermind are updated to these choices when loaded; the save format is unchanged. The original sheet (index.html) was not updated.
+
+Learn links to the player's private Google Drive copies of Heroes and the Starter Rules. They open only for the Google account that owns them; the PDFs are not part of this repository.

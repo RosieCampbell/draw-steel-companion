@@ -35,7 +35,7 @@ test("one complete round keeps Focus correct, spends actions, and refreshes roun
   s = D.apply(s, { type: "watch" });
   s = D.apply(s, { type: "perk" });
   s = D.apply(s, { type: "allyHeroic" });
-  s = D.apply(s, { type: "overwatch" });
+  s = D.apply(s, { type: "parry" });
   assert.equal(s.focus, 3);
   assert.equal(s.trig, true);
   s = D.apply(s, { type: "round" });
@@ -94,7 +94,7 @@ test("Dazed restricts actions but a rule-granted extra action can still be recor
   s.conds.Dazed = "save";
   s = D.apply(s, { type: "record", id: "mark", options });
   assert.match(D.whyUnavailable(s, "patient"), /Dazed/);
-  assert.throws(() => D.apply(s, { type: "overwatch" }));
+  assert.throws(() => D.apply(s, { type: "parry" }));
   s = D.apply(s, { type: "extra", slot: "main" });
   assert.equal(D.whyUnavailable(s, "patient"), "");
   s = D.apply(s, { type: "record", id: "patient", options });
@@ -271,7 +271,7 @@ test("all labels target controls and all linked local pages exist", async (t) =>
     assert.ok(p.d.getElementById(label.htmlFor));
   for (const a of p.d.querySelectorAll("a[href]")) {
     const file = a.getAttribute("href").split("#")[0];
-    if (file) assert.ok(fs.existsSync(path.join(__dirname, "..", file)), file);
+    if (file && !/^https:\/\//.test(file)) assert.ok(fs.existsSync(path.join(__dirname, "..", file)), file);
   }
 });
 
@@ -486,4 +486,66 @@ test("Strike Now! shows party options in Play and Learn without changing saved s
   search.value = "Kinetic Grip";
   search.dispatchEvent(new p.w.Event("input"));
   assert.ok(p.q("#rule-ability-strike .party-options"));
+});
+
+test("Vanguard: Parry uses the triggered action, optionally spends 1 Focus, and is blocked by Dazed or Slowed", () => {
+  let s = start();
+  assert.equal(s.characterChoices.subclass, "Vanguard");
+  s = D.apply(s, { type: "parry", focus: true });
+  assert.equal(s.trig, true);
+  assert.equal(s.focus, 1);
+  assert.throws(() => D.apply(s, { type: "parry" }));
+  let t = start();
+  t.focus = 0;
+  assert.throws(() => D.apply(t, { type: "parry", focus: true }), /Focus/);
+  t.conds.Slowed = "eot";
+  assert.throws(() => D.apply(t, { type: "parry" }), /Slowed/);
+  assert.throws(() => D.apply(start(), { type: "overwatch" }));
+});
+
+test("a Mastermind save loads as Vanguard: Timescape becomes Gamble and Overwatch becomes Parry", () => {
+  const old = D.fresh();
+  old.characterChoices = {
+    skills: ["Strategy", "Society", "Timescape", "Rumors", "Lead", "Flirt"],
+    languages: ["Caelian"],
+    abilities: ["Mark", "Strike Now!", "Overwatch"],
+    ancestry: "Memonek",
+    career: "Sage",
+    subclass: "Mastermind",
+  };
+  old.xp = 11;
+  const s = D.validate(JSON.parse(JSON.stringify(old)));
+  assert.equal(s.characterChoices.subclass, "Vanguard");
+  assert.deepEqual(s.characterChoices.skills, ["Strategy", "Society", "Gamble", "Rumors", "Lead", "Flirt"]);
+  assert.deepEqual(s.characterChoices.abilities, ["Mark", "Strike Now!", "Parry"]);
+  assert.equal(s.xp, 11);
+  // An already-Vanguard save is left alone
+  const again = D.validate(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual(again.characterChoices, s.characterChoices);
+});
+
+test("Vanguard shows in the page, Parry is recordable in Other turns, and Learn links both rulebooks", async (t) => {
+  const p = await page(t);
+  assert.match(p.d.body.textContent, /Memonek · Vanguard · Level 1/);
+  assert.doesNotMatch(p.d.body.textContent, /Overwatch|Mastermind/);
+  p.click("#start");
+  assert.equal(p.q("#parry").disabled, false);
+  p.click("#parry");
+  p.q("#parryFocus").checked = false;
+  p.click("#confirmParry");
+  assert.equal(p.state().trig, true);
+  assert.equal(p.q("#parry").disabled, true);
+  assert.match(p.q("#parryStatus").textContent, /already used/);
+  const links = [...p.d.querySelectorAll(".rulebook-links a")];
+  assert.deepEqual(links.map((a) => a.textContent), ["Heroes (PDF)", "Starter Rules (PDF)"]);
+  for (const a of links) {
+    assert.match(a.href, /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view$/);
+    assert.equal(a.target, "_blank");
+    assert.equal(a.rel, "noopener");
+  }
+  p.click('[data-view="learn"]');
+  const search = p.q("#learnSearch");
+  search.value = "Parry";
+  search.dispatchEvent(new p.w.Event("input"));
+  assert.match(p.q("#rule-parry").textContent, /Your subclass · Vanguard/);
 });
