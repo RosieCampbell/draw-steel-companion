@@ -24,7 +24,7 @@ My Hero includes kit selection after a respite, notes, manual resource adjustmen
 ## Intentional limits
 
 - The app does not know enemy defenses, positions, potency resistance or ally resources. Confirm requirements at the table; targets resolve their own damage mitigation, healing and movement.
-- Mark, Patient Shot, the active melee signature, Mind Game, basic Strike Now!, Squad! Forward!, Move, Disengage, Catch Breath and Defend are represented. Other maneuvers, upgraded Strike Now! and potency surges use the integrated rules/manual adjustments.
+- Mark, Patient Shot, the active melee signature, Mind Game, basic Strike Now!, Battle Cry (Reason roll: 1 / 2 / 3 surges for each of three allies), Move, Disengage, Catch Breath and Defend are represented. Other maneuvers, upgraded Strike Now! and potency surges use the integrated rules/manual adjustments.
 - Conditions remind and restrict some obvious actions; conditional banes from fear, taunt, grabs and terrain must be entered manually. Saving throws and effect expiration are not automatic. Movement is recorded as an action, not tracked square by square.
 - A granted-extra-action/manual-correction control is explicit. It does not grant permission to take extra actions; the table determines that. Main-action trade-down is supported.
 - Local preview and the published site have different browser storage. To transfer a live session between addresses, use a JSON backup. No network or account synchronization exists.
@@ -71,5 +71,9 @@ Features in play:
 - **Other turns:** Out of Position, Melee Superiority, See Your Enemies Driven Before You, No Dying on My Watch, Instant Retaliation and Finish Them! each have an entry. Each entry checks Focus, Mark, Dazed and the triggered action.
 - **Sidebar:** Shake It Off (level 5) sits next to Conditions. Command (level 10) has its own counter and grows at each respite.
 - **Learn reference only:** features with no tracker effect, such as Seize the Initiative, Tactical Offensive, Shock and Awe and Warmaster, are Learn entries.
+
+Perks you choose are listed under Level & Experience and in Learn. Lie Detector's reminder notes it spends a hero token from the shared pool.
+
+Battle Cry replaced Squad! Forward! as the 3-Focus ability in December 2026. Saves that list Squad! Forward! load with Battle Cry.
 
 Limits: the app records the outcome. Allies' effects, positions and the Director's rulings stay at the table. Command's tier changes are applied by spending it manually. The older legacy sheet does not preserve `level` or the level choices.

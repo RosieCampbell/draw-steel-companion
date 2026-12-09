@@ -423,7 +423,7 @@ test('"Show all" lists every ability card except the creative prompt', async (t)
   p.click("#beginTurn");
   p.click("#resetIntent");
   const names = [...p.d.querySelectorAll("#actionCards h3")].map((h) => h.textContent);
-  for (const n of ["Mark a foe","Patient Shot","Free Strike","Mind Game","Strike Now!","Squad! Forward!","Move","Disengage","Catch Breath","Defend"])
+  for (const n of ["Mark a foe","Patient Shot","Free Strike","Mind Game","Strike Now!","Battle Cry","Move","Disengage","Catch Breath","Defend"])
     assert.ok(names.includes(n), n + " missing from Show all");
   assert.ok(!names.includes("Try something else"));
 });
@@ -879,4 +879,90 @@ test("higher levels through the page: skill choice, new numbers, triggers and Sh
   assert.equal(p.state().mark, "Ogre");
   assert.equal(p.q('[data-trigger="outOfPosition"]').disabled, true);
   assert.match(p.q(".mark-focus").textContent, /2/);
+});
+
+test("Battle Cry replaces Squad! Forward!: Reason roll for 1 / 2 / 3 surges, 3 Focus, old saves migrate", () => {
+  assert.ok(D.fresh().characterChoices.abilities.includes("Battle Cry"));
+  assert.ok(!D.fresh().characterChoices.abilities.includes("Squad! Forward!"));
+  const old = JSON.parse(JSON.stringify(D.fresh()));
+  old.characterChoices.abilities = old.characterChoices.abilities.map((n) => (n === "Battle Cry" ? "Squad! Forward!" : n));
+  const migrated = D.validate(old);
+  assert.ok(migrated.characterChoices.abilities.includes("Battle Cry"));
+  assert.ok(!migrated.characterChoices.abilities.includes("Squad! Forward!"));
+  assert.deepEqual(Object.keys(migrated).sort(), Object.keys(D.fresh()).sort(), "save format unchanged");
+
+  let s = D.apply(D.apply(D.fresh(), { type: "start" }), { type: "turn" });
+  s.focus = 4;
+  s.mark = "Ogre";
+  const a = D.abilities(s).battlecry;
+  assert.equal(a.name, "Battle Cry");
+  assert.equal(a.type, "maneuver");
+  assert.equal(a.cost, 3);
+  assert.equal(a.intent, "help");
+  const roll = { target: "Brummix, Gorak, Deesrak", confirm: true, edges: 0, banes: 0, surges: 0 };
+  // Reason 2: 9 → 11 tier 1, 10 → 12 tier 2, 15 → 17 tier 3
+  for (const [d1, d2, tier] of [[4, 5, 1], [5, 5, 2], [7, 7, 2], [7, 8, 3], [1, 1, 1]]) {
+    const r = D.rollResult(s, "battlecry", { ...roll, d1, d2 });
+    assert.equal(r.tier, tier, d1 + "+" + d2);
+    assert.equal(r.surges, tier);
+    assert.equal(r.damage, null);
+  }
+  assert.equal(D.rollResult(s, "battlecry", { ...roll, d1: 4, d2: 5, edges: 1 }).tier, 2, "an edge adds 2");
+  assert.equal(D.rollResult(s, "battlecry", { ...roll, d1: 5, d2: 5, banes: 2 }).tier, 1, "a double bane drops a tier");
+  assert.match(D.rollResult(s, "battlecry", { ...roll, d1: 5, d2: 5 }).math, /5 \+ 5 \+ 2 Reason = 12/);
+  assert.throws(() => D.rollResult(s, "battlecry", { ...roll, d1: 5, d2: 5, surges: 1 }), /deals none/);
+  assert.throws(() => D.rollResult(s, "battlecry", { ...roll, confirm: false, d1: 5, d2: 5 }), /target/);
+  const before = s.surge;
+  s = D.apply(s, { type: "record", id: "battlecry", options: { ...roll, d1: 7, d2: 8 } });
+  assert.equal(s.focus, 1, "spends 3 Focus");
+  assert.equal(s.surge, before, "your own surges are unchanged");
+  assert.equal(s.guide.used.maneuver, true);
+  assert.equal(s.guide.used.main, false);
+  assert.match(s.guide.log[0], /Battle Cry on Brummix, Gorak, Deesrak: each of you gains 3 surges/);
+  assert.throws(() => D.apply(s, { type: "record", id: "battlecry", options: { ...roll, d1: 7, d2: 8 } }));
+  // At level 7, Reason 4: 8 natural is tier 2
+  const high = fight(levelTo(7));
+  assert.equal(D.rollResult(high, "battlecry", { ...roll, d1: 4, d2: 4 }).tier, 2);
+});
+
+test("Battle Cry through the page: roll, surges per ally, record and Undo", async (t) => {
+  const hero = D.fresh();
+  hero.vict = 2;
+  const p = await page(t, { [PRACTICE]: JSON.stringify(hero) });
+  p.click("#start");
+  p.click("#watchBeginTurn");
+  p.click('[data-action="battlecry"]');
+  assert.equal(p.q("#target").value, "", "Battle Cry doesn't prefill the Mark");
+  assert.equal(p.q("#spendSurges"), null);
+  p.fill("#target", "Brummix, Gorak, Deesrak");
+  p.check("#targetConfirmed");
+  p.fill("#die1", "6");
+  p.fill("#die2", "5");
+  p.click("#resolveDice");
+  assert.match(p.q("#rollResult").textContent, /2 surges per ally · tier 2/);
+  assert.match(p.q("#rollResult").textContent, /each of you gains 2 surges/);
+  const focus = p.state().focus;
+  assert.equal(focus, 4, "2 Victories + 2 at the turn's start");
+  p.click("#recordRoll");
+  assert.equal(p.state().focus, focus - 3);
+  assert.equal(p.state().guide.used.maneuver, true);
+  p.click("#undo");
+  assert.equal(p.state().focus, focus);
+});
+
+test("Lie Detector can be chosen at level 2 and is shown with its hero-token reminder", async (t) => {
+  const s = D.fresh();
+  s.xp = 16;
+  const p = await page(t, { [PRACTICE]: JSON.stringify(s) });
+  p.click('[data-view="hero"]');
+  p.click("#levelUp");
+  assert.ok(p.q('#levelPerk optgroup[label="Interpersonal"] option[value="Lie Detector"]'), "offered at level 2");
+  p.q("#levelPerk").value = "Lie Detector";
+  p.q('input[name="levelAbility"][value="Squad! On Me!"]').checked = true;
+  p.click("#confirmLevelUp");
+  assert.deepEqual(p.state().characterChoices.perks, ["Lie Detector"]);
+  assert.match(p.q("#levelFeatures").textContent, /Lie Detector · interpersonal perk · .*spend 1 hero token.*which parts were lies/);
+  p.click('[data-view="learn"]');
+  p.fill("#learnSearch", "Lie Detector");
+  assert.match(p.q("#rule-perk-lie-detector").textContent, /hero token.*Hero tokens in the sidebar/);
 });

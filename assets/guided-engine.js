@@ -27,6 +27,17 @@
     Lore: ["But I Know Who Does", "Eidetic Memory", "Expert Sage", "I’ve Read About This Place", "Linguist", "Polymath", "Specialist", "Traveling Sage"],
     Supernatural: ["Arcane Trick", "Creature Sense", "Familiar", "Invisible Force", "Psychic Whisper", "Ritualist", "Thingspeaker"],
   };
+  // One-line reminders for perks the player has chosen (Heroes, Perks;
+  // condensed). Other perks point to the book.
+  const PERK_NOTES = {
+    "Lie Detector": "When another creature tells you something, spend 1 hero token (the party’s shared pool) to learn whether it told any knowing lies. If it did, you learn which parts were lies, but not what the truth is.",
+  };
+  function perkGroup(name) {
+    return Object.keys(PERKS).find((g) => PERKS[g].includes(name)) || "";
+  }
+  function perkNote(name) {
+    return PERK_NOTES[name] || "See Heroes, Chapter 7: Perks.";
+  }
   // Heroes, Tests: every skill by group.
   const SKILLS = {
     Crafting: ["Alchemy", "Architecture", "Blacksmithing", "Carpentry", "Cooking", "Fletching", "Forgery", "Jewelry", "Mechanics", "Tailoring"],
@@ -286,7 +297,7 @@
       level: 1,
       command: 0,
       projectPoints: 195,
-      characterChoices: {perks:[],advances:[],skills:['Strategy','Society','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Squad! Forward!','Mind Game'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
+      characterChoices: {perks:[],advances:[],skills:['Strategy','Society','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','Mind Game'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
       conds: {},
       projects: [],
       items: [],
@@ -354,6 +365,8 @@
     for(const key of ['ancestry','career','subclass'])if(typeof choices[key]!=='string'||choices[key].length>200)throw Error('Invalid character choices.');
     // December 2026: Aravinthaya switched doctrine from Mastermind to Vanguard.
     // The doctrine's lore skill (Timescape) became Gamble; Overwatch became Parry.
+    // December 2026: the 3-Focus ability changed from Squad! Forward! to Battle Cry.
+    choices.abilities=choices.abilities.map(v=>v==='Squad! Forward!'?'Battle Cry':v);
     if(choices.subclass==='Mastermind'){
       choices.subclass='Vanguard';
       choices.skills=choices.skills.map(v=>v==='Timescape'?'Gamble':v);
@@ -545,15 +558,17 @@
           "One ally within 10 squares uses a signature ability as a free triggered action. It does not use their turn or their one triggered action for the round. A Dazed ally cannot take it. They resolve their own roll. To use the 5-Focus upgrade for two allies, record this action and subtract 5 Focus directly.",
         target: true,
       },
-      squad: {
-        name: "Squad! Forward!",
+      battlecry: {
+        name: "Battle Cry",
         type: "maneuver",
         cost: 3,
         range: "10 squares",
-        intent: "move",
-        blurb: "Get yourself and two allies into position.",
+        intent: "help",
+        blurb: "Rally three allies: each gains 1–3 surges.",
         detail:
-          "You and two allies each move up to your own speeds. This does not spend their move actions. Check opportunity attacks; this is movement, not shifting.",
+          "Three allies within 10 squares. Reason power roll: each target gains 1 / 2 / 3 surges by tier. No damage. The allies track their own surges.",
+        target: true,
+        roll: "Reason",
       },
       advance: {
         name: "Move",
@@ -660,9 +675,36 @@
       return "Slowed: you cannot shift.";
     return "";
   }
+  // A power roll that isn't a strike (Battle Cry): no damage, Mark edge,
+  // kit features, surges or critical hit. Prone only affects strikes.
+  function supportRoll(s, a, o) {
+    if (o.surges) throw Error("Surges add damage; this ability deals none.");
+    const bonus = characteristics(s)[a.roll],
+      e = o.edges,
+      b = Math.min(2, o.banes + (s.conds.Weakened ? 1 : 0) + (s.conds.Restrained ? 1 : 0)),
+      net = e - b,
+      flat = Math.abs(net) === 1 ? net * 2 : 0,
+      natural = o.d1 + o.d2,
+      total = natural + bonus + flat,
+      tier = natural >= 19 ? 3 : Math.max(1, Math.min(3, (total <= 11 ? 1 : total <= 16 ? 2 : 3) + (Math.abs(net) === 2 ? Math.sign(net) : 0)));
+    return {
+      tier,
+      damage: null,
+      surges: tier,
+      crit: false,
+      markEdge: false,
+      math:
+        o.d1 + " + " + o.d2 + " + " + bonus + " " + a.roll +
+        (flat ? " " + (flat > 0 ? "+ " : "− ") + Math.abs(flat) : "") +
+        " = " + total +
+        (Math.abs(net) === 2 ? " · " + (net > 0 ? "up" : "down") + " one tier" : "") +
+        (natural >= 19 ? " · natural " + natural + ": tier 3" : ""),
+      say: "I use " + a.name + " on " + o.target.trim() + ": each of you gains " + tier + " surge" + (tier > 1 ? "s" : "") + ".",
+    };
+  }
   function rollResult(s, id, o) {
     const a = abilities(s)[id];
-    if (!a || !DAMAGE[id])
+    if (!a || (!DAMAGE[id] && !a.roll))
       throw Error("This ability does not use your power roll.");
     for (const die of [o.d1, o.d2])
       if (!Number.isInteger(die) || die < 1 || die > 10)
@@ -679,6 +721,7 @@
       throw Error("You do not have that many surges (maximum 3).");
     if (!o.target || !o.target.trim() || !o.confirm)
       throw Error("Confirm a valid target in range and line of effect.");
+    if (a.roll) return supportRoll(s, a, o);
     const c = characteristics(s),
       p = potency(s),
       ranged = a.reach === "ranged" || (a.reach === "either" && Boolean(o.ranged)),
@@ -896,7 +939,7 @@
           );
         if (a.target && (!o.confirm || !o.target?.trim()))
           throw Error("Confirm a valid target.");
-        const result = DAMAGE[id] ? rollResult(s, id, o) : null;
+        const result = DAMAGE[id] || a.roll ? rollResult(s, id, o) : null;
         s.focus -= a.cost;
         g.used[a.type] = true;
         if ((id === "mark" || a.marks) && s.stam > 0)
@@ -918,7 +961,9 @@
         if (id === "gearcheck") s.temp = Math.max(s.temp, 10);
         if (["frontal", "hitem", "rout", "staystrong", "thatone"].includes(id) && !s.lasting.includes(a.name))
           s.lasting.push(a.name);
-        if (result) {
+        if (result && result.damage === null) {
+          // Battle Cry: no damage, so no Mark Focus gain
+        } else if (result) {
           s.surge -= o.surges;
           if (id === "patient" && o.hold) g.used.move = true;
           if (
@@ -1213,6 +1258,8 @@
     TRIGGERS,
     PERKS,
     SKILLS,
+    perkGroup,
+    perkNote,
     PARTY,
   };
 });

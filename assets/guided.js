@@ -493,6 +493,10 @@
       if (def.skill) parts.push("skill: " + (made.skill || "not recorded"));
       items.push("<li><b>Level " + level + "</b> · " + escapeText(parts.join(", ")) + "</li>");
     }
+    for (const perk of state.characterChoices.perks)
+      items.push(
+        '<li class="perk-note"><b>' + escapeText(perk) + "</b> · " + escapeText(D.perkGroup(perk).toLowerCase()) + " perk · " + escapeText(D.perkNote(perk)) + "</li>",
+      );
     $("#levelFeatures").innerHTML = items.join("");
   }
   function triggerDialog(id) {
@@ -522,7 +526,7 @@
       def = D.LEVELS[level],
       now = D.vitals(state),
       after = D.vitals({ ...state, level }),
-      group = (names) => names.map((n) => "<option>" + escapeText(n) + "</option>").join(""),
+      group = (names) => names.map((n) => '<option value="' + escapeText(n).replaceAll('"', "&quot;") + '">' + escapeText(n) + "</option>").join(""),
       perkGroups = def.perk || [],
       feature = (name) => "<h4>" + escapeText(name) + "</h4>" + detail(D.featureText({ ...state, level }, name));
     utility(
@@ -663,11 +667,11 @@
     if (a.target)
       html +=
         '<label for="target">' +
-        (id === "strike" ? "Which ally?" : "Which creature?") +
+        (id === "strike" ? "Which ally?" : a.roll ? "Which three allies?" : "Which creature?") +
         '</label><input id="target" maxlength="120" autocomplete="off"' +
         (id === "strike" ? ' list="partyNames"' : "") +
         ' value="' +
-        escapeText(id === "strike" ? "" : state.mark).replaceAll(
+        escapeText(id === "strike" || a.roll ? "" : state.mark).replaceAll(
           '"',
           "&quot;",
         ) +
@@ -677,7 +681,15 @@
             D.PARTY.map((h) => '<option value="' + escapeText(h.name) + '">').join("") +
             "</datalist>"
           : "");
-    if (a.reach) {
+    const diceInputs =
+      '<div class="form-grid"><div><label for="die1">First d10</label><input id="die1" type="number" min="1" max="10" inputmode="numeric"></div><div><label for="die2">Second d10</label><input id="die2" type="number" min="1" max="10" inputmode="numeric"></div></div><div class="button-row"><button id="rollDice" class="secondary">Roll for me</button><button id="resolveDice" class="primary-button">Use these dice →</button></div><div id="rollError" class="inline-error" role="alert"></div><div id="rollResult" hidden></div>';
+    if (a.roll)
+      html +=
+        '<div class="form-grid"><div><label for="edges">Edges</label><select id="edges"><option>0</option><option>1</option><option>2</option></select></div><div><label for="banes">Other banes</label><select id="banes"><option>0</option><option>1</option><option>2</option></select></div></div><p class="small muted">Power roll + ' +
+        a.roll +
+        " (" + D.characteristics(state)[a.roll] + "). Weakened and Restrained are counted for you. This roll deals no damage, so surges and your Mark’s edge don’t apply.</p>" +
+        diceInputs;
+    else if (a.reach) {
       if (a.reach === "either")
         html +=
           '<label for="attackRange">Weapon</label><select id="attackRange"><option value="melee">Melee · adjacent</option><option value="ranged">Bow · within ' + (a.rangedRange || 15) + " squares</option></select>";
@@ -707,7 +719,8 @@
           { length: Math.min(3, state.surge) + 1 },
           (_, n) => "<option>" + n + "</option>",
         ).join("") +
-        '</select><div class="form-grid"><div><label for="die1">First d10</label><input id="die1" type="number" min="1" max="10" inputmode="numeric"></div><div><label for="die2">Second d10</label><input id="die2" type="number" min="1" max="10" inputmode="numeric"></div></div><div class="button-row"><button id="rollDice" class="secondary">Roll for me</button><button id="resolveDice" class="primary-button">Use these dice →</button></div><div id="rollError" class="inline-error" role="alert"></div><div id="rollResult" hidden></div>';
+        "</select>" +
+        diceInputs;
     } else
       html +=
         '<button id="recordSimple" class="primary-button">Record ' +
@@ -715,7 +728,7 @@
         " →</button>";
     $("#actionBody").innerHTML = html;
     openDialog($("#actionDialog"));
-    if (!a.reach) {
+    if (!a.reach && !a.roll) {
       $("#recordSimple").onclick = () => {
         if (commit({ type: "record", id, options: actionOptions() })) {
           $("#actionDialog").close();
@@ -734,17 +747,17 @@
         $("#rollResult").hidden = false;
         $("#rollResult").innerHTML =
           '<div class="result"><p class="eyebrow">SAY IT AT THE TABLE</p><div class="result-number">' +
-          r.damage +
-          " <small>damage · tier " +
-          r.tier +
+          (r.damage === null
+            ? r.surges + " <small>surge" + (r.surges > 1 ? "s" : "") + " per ally · tier " + r.tier
+            : r.damage + " <small>damage · tier " + r.tier) +
           '</small></div><p class="say">“' +
           escapeText(r.say) +
           '”</p><p class="math">' +
           escapeText(r.math) +
-          "<br>Damage includes Might, kit bonuses and " +
-          o.surges +
-          " surge(s)." +
-          (r.markEdge ? " Mark edge included." : "") +
+          (r.damage === null
+            ? "<br>Each ally adds the surges to their own tracker."
+            : "<br>Damage includes Might, kit bonuses and " + o.surges + " surge(s)." +
+              (r.markEdge ? " Mark edge included." : "")) +
           '</p><button id="recordRoll" class="primary-button">Record action' +
           (a.cost ? " · spend " + a.cost + " Focus" : "") +
           ' →</button><p class="small muted">Recording updates your action, Focus and surges together. Rolling alone changes nothing.</p></div>';
