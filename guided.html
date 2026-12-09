@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261209-cheat" />
-    <script defer src="assets/guided-engine.js?v=20261209-cheat"></script>
-    <script defer src="assets/guided-learning.js?v=20261209-cheat"></script>
-    <script defer src="assets/guided.js?v=20261209-cheat"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-design" />
+    <script defer src="assets/guided-engine.js?v=20261209-design"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-design"></script>
+    <script defer src="assets/guided.js?v=20261209-design"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -30,8 +30,8 @@
         </div>
       </header>
       <nav class="primary" aria-label="Main navigation">
-        <button data-view="play" aria-current="page">Play<span>01</span></button
-        ><button data-view="hero">Sheet<span>02</span></button
+        <button data-view="play" aria-current="page">Play</button
+        ><button data-view="hero">Sheet</button
         ><button id="cheatToggle" class="nav-tool" aria-pressed="false"><span aria-hidden="true">✦</span> Cheat sheet</button
         ><button id="rulesToggle" data-view="learn" class="nav-tool" aria-pressed="false"><span aria-hidden="true">⌕</span> Rules</button>
       </nav>
@@ -178,15 +178,10 @@
                   Begin my turn · +<span class="turn-focus">2</span> Focus
                 </button>
               </div>
-              <div
-                id="actionBudget"
-                class="budget"
-                aria-label="Actions this turn"
-              ></div>
             </div>
             <div id="abilitiesBlock">
               <h2 id="abilitiesTitle" class="abilities-title">What do you want to do?</h2>
-              <div id="actionCards" class="action-grid"></div>
+              <div id="actionCards"></div>
               <button id="creative" class="creative">
                 <span>✧</span>
                 <div>
@@ -226,14 +221,14 @@
           </section>
           <section id="heroView" hidden>
             <div class="section-heading">
-              <p class="eyebrow">02 / SHEET</p>
               <h1>Aravinthaya</h1>
               <p class="intro">
                 Level <span id="heroLevel">1</span> Memonek tactician · Vanguard
               </p>
             </div>
             <div class="feature-card">
-              <h2>Your class: Tactician</h2>
+              <p class="eyebrow">YOUR CLASS</p>
+              <h2>Tactician</h2>
               <p>
                 Your Mark gives eligible allies an edge against one creature. You can spend Focus on heroic abilities and on benefits when that creature takes rolled damage.
               </p>
@@ -261,7 +256,7 @@
               </article>
               <article class="plain-card">
                 <p class="eyebrow">YOUR ANCESTRY</p>
-                <h2>Your ancestry: Memonek</h2>
+                <h2>Memonek</h2>
                 <ul>
                   <li>You can’t be surprised.</li>
                   <li>Gain 1 surge when combat starts.</li>
