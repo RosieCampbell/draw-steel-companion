@@ -24,7 +24,7 @@ My Hero includes kit selection after a respite, notes, manual resource adjustmen
 ## Intentional limits
 
 - The app does not know enemy defenses, positions, potency resistance or ally resources. Confirm requirements at the table; targets resolve their own damage mitigation, healing and movement.
-- Mark, Patient Shot, the active melee signature, Mind Game, basic Strike Now!, Battle Cry (Reason roll: 1 / 2 / 3 surges for each of three allies), Move, Disengage, Catch Breath and Defend are represented. Other maneuvers, upgraded Strike Now! and potency surges use the integrated rules/manual adjustments.
+- Mark, Patient Shot, the active melee signature, basic Strike Now!, This Is What We Planned For (record only: two allies take their turns right after yours), Battle Cry (Reason roll: 1 / 2 / 3 surges for each of three allies), Move, Disengage, Catch Breath and Defend are represented. Other maneuvers, upgraded Strike Now! and potency surges use the integrated rules/manual adjustments.
 - Conditions remind and restrict some obvious actions; conditional banes from fear, taunt, grabs and terrain must be entered manually. Saving throws and effect expiration are not automatic. Movement is recorded as an action, not tracked square by square.
 - A granted-extra-action/manual-correction control is explicit. It does not grant permission to take extra actions; the table determines that. Main-action trade-down is supported.
 - Local preview and the published site have different browser storage. To transfer a live session between addresses, use a JSON backup. No network or account synchronization exists.
@@ -74,6 +74,6 @@ Features in play:
 
 Perks you choose are listed under Level & Experience and in Learn. Lie Detector's reminder notes it spends a hero token from the shared pool.
 
-Battle Cry replaced Squad! Forward! as the 3-Focus ability in December 2026. Saves that list Squad! Forward! load with Battle Cry.
+Battle Cry replaced Squad! Forward! as the 3-Focus ability, and This Is What We Planned For replaced Mind Game as the 5-Focus ability, in December 2026. Saves that list the old abilities load with the new ones. The Mind Game card stays in the code for a hero who has it.
 
 Limits: the app records the outcome. Allies' effects, positions and the Director's rulings stay at the table. Command's tier changes are applied by spending it manually. The older legacy sheet does not preserve `level` or the level choices.

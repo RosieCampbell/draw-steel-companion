@@ -8,6 +8,11 @@ const LIVE = "ds-aravinthaya-sheet-v1",
   PRACTICE = "ds-guided-practice-v1";
 const start = () =>
   D.apply(D.apply(D.fresh(), { type: "start" }), { type: "turn" });
+// Heroes from before December 2026 had Mind Game as their 5-Focus ability.
+const withMind = (s) => {
+  s.characterChoices.abilities.push("Mind Game");
+  return s;
+};
 const options = {
   target: "Ogre",
   confirm: true,
@@ -46,7 +51,7 @@ test("one complete round keeps Focus correct, spends actions, and refreshes roun
   assert.equal(s.focus, 5);
 });
 test("preview is pure; Mind Game includes one edge, cost deducted only when recorded", () => {
-  let s = start();
+  let s = withMind(start());
   s.focus = 5;
   const before = JSON.stringify(s);
   const r = D.rollResult(s, "mind", options);
@@ -126,7 +131,7 @@ test("legacy backup migration preserves inventory and data; corrupt inputs are r
     assert.throws(() => D.validate(bad));
 });
 test("dying cannot maintain a Mark or gain its edge from Mind Game", () => {
-  let s = start();
+  let s = withMind(start());
   s.stam = -1;
   s.focus = 5;
   assert.equal(D.rollResult(s, "mind", options).markEdge, false);
@@ -282,7 +287,7 @@ test('direct counters apply damage through temporary Stamina and support editing
 });
 test('damage breakdown matches actual unmodified ability damage for both kits and weapons',()=>{
  for(const kit of ['shining','mountain','panther'])for(const id of ['patient','melee','mind'])for(const ranged of [false,true]){
- const s=start();s.kit2=kit;const b=D.breakdown(s,id,ranged);for(const [i,dice] of [[0,[1,1]],[1,[6,6]],[2,[10,10]]]){const r=D.rollResult(s,id,{...options,d1:dice[0],d2:dice[1],markEffect:false,ranged});assert.equal(r.damage,b.base[i]+b.stat[i]+b.kit[i]+b.treasure[i],kit+' '+id+' '+i);}
+ const s=withMind(start());s.kit2=kit;const b=D.breakdown(s,id,ranged);for(const [i,dice] of [[0,[1,1]],[1,[6,6]],[2,[10,10]]]){const r=D.rollResult(s,id,{...options,d1:dice[0],d2:dice[1],markEffect:false,ranged});assert.equal(r.damage,b.base[i]+b.stat[i]+b.kit[i]+b.treasure[i],kit+' '+id+' '+i);}
  }
 });
 test('campaign list editing saves literal text, persists, and undo restores removed entries',async t=>{
@@ -423,7 +428,7 @@ test('"Show all" lists every ability card except the creative prompt', async (t)
   p.click("#beginTurn");
   p.click("#resetIntent");
   const names = [...p.d.querySelectorAll("#actionCards h3")].map((h) => h.textContent);
-  for (const n of ["Mark a foe","Patient Shot","Free Strike","Mind Game","Strike Now!","Battle Cry","Move","Disengage","Catch Breath","Defend"])
+  for (const n of ["Mark a foe","Patient Shot","Free Strike","Strike Now!","Battle Cry","This Is What We Planned For","Move","Disengage","Catch Breath","Defend"])
     assert.ok(names.includes(n), n + " missing from Show all");
   assert.ok(!names.includes("Try something else"));
 });
@@ -699,7 +704,7 @@ test("kit-weapon features add an edge, cancel a bane and finally force tier 3", 
   assert.equal(r4.tier, 2);
   assert.match(r4.math, /Improved Field Arsenal/);
   // Mind Game is not a kit ability: no edge
-  assert.equal(D.rollResult(at(4), "mind", roll).tier, 1);
+  assert.equal(D.rollResult(withMind(at(4)), "mind", roll).tier, 1);
   // Level 6: a double bane becomes a single bane, then the edge cancels it
   const r6 = D.rollResult(at(6), "freestrike", { ...roll, banes: 2 });
   assert.equal(r6.tier, 1);
@@ -708,7 +713,7 @@ test("kit-weapon features add an edge, cancel a bane and finally force tier 3", 
   const r9 = D.rollResult(at(9), "melee", { ...roll, d1: 1, d2: 1 });
   assert.equal(r9.tier, 3);
   assert.equal(r9.crit, false);
-  assert.equal(D.rollResult(at(9), "mind", { ...roll, d1: 1, d2: 1 }).tier, 1);
+  assert.equal(D.rollResult(at(9), "thatone", { ...roll, d1: 1, d2: 1 }).tier, 1);
   // Surges add the highest characteristic
   const s10 = at(10);
   s10.surge = 2;
@@ -993,11 +998,66 @@ test("My Hero groups chosen heroic abilities apart from class features, kit abil
   p.click('[data-view="hero"]');
   const rows = [...p.d.querySelectorAll("#savedChoices li")].map((li) => li.textContent);
   assert.deepEqual(rows.slice(0, 4), [
-    "Heroic abilities you chose: Battle Cry (3 Focus), Mind Game (5 Focus), No Dying on My Watch (5 Focus, level 2)",
+    "Heroic abilities you chose: Battle Cry (3 Focus), This Is What We Planned For (5 Focus), No Dying on My Watch (5 Focus, level 2)",
     "Kit signature abilities: Pain for Pain (Mountain), Patient Shot (Sniper)",
     "Class and doctrine features: Mark, Strike Now!, Parry, Melee Superiority",
     "Perks: Lie Detector",
   ]);
   assert.match(rows[4], /^Skills: Strategy, Timescape, Gamble/);
   assert.match(rows[5], /^Languages: Axiomatic/);
+});
+
+test("This Is What We Planned For replaces Mind Game: a 5-Focus maneuver for two allies, and old saves migrate", () => {
+  const abilities = D.fresh().characterChoices.abilities;
+  assert.ok(abilities.includes("This Is What We Planned For"));
+  assert.ok(!abilities.includes("Mind Game"));
+  const old = JSON.parse(JSON.stringify(D.fresh()));
+  old.characterChoices.abilities = ["Mark", "Strike Now!", "Parry", "Battle Cry", "Mind Game", "Melee Superiority", "No Dying on My Watch"];
+  old.level = 2;
+  old.xp = 16;
+  const s = D.validate(old);
+  assert.deepEqual(s.characterChoices.abilities, ["Mark", "Strike Now!", "Parry", "Battle Cry", "This Is What We Planned For", "Melee Superiority", "No Dying on My Watch"]);
+  assert.deepEqual(Object.keys(s).sort(), Object.keys(D.fresh()).sort(), "save format unchanged");
+  let f = start();
+  assert.equal(D.abilities(f).mind, undefined, "no Mind Game card");
+  const a = D.abilities(f).planned;
+  assert.equal(a.name, "This Is What We Planned For");
+  assert.equal(a.type, "maneuver");
+  assert.equal(a.cost, 5);
+  assert.equal(a.intent, "help");
+  assert.throws(() => D.rollResult(f, "planned", options), /power roll/);
+  assert.match(D.whyUnavailable(f, "planned"), /Needs 5 Focus/);
+  f.focus = 6;
+  assert.throws(() => D.apply(f, { type: "record", id: "planned", options: { target: "Gorak", confirm: false } }), /target/);
+  f = D.apply(f, { type: "record", id: "planned", options: { target: "Gorak and Deesrak", confirm: true } });
+  assert.equal(f.focus, 1);
+  assert.equal(f.guide.used.maneuver, true);
+  assert.equal(f.guide.used.main, false);
+  assert.match(f.guide.log[0], /This Is What We Planned For on Gorak and Deesrak: each of you who hasn’t acted/);
+  assert.equal(f.mark, "", "it doesn't mark anyone");
+});
+
+test("This Is What We Planned For through the page: ally names, record and Undo", async (t) => {
+  const hero = D.fresh();
+  hero.vict = 3;
+  const p = await page(t, { [PRACTICE]: JSON.stringify(hero) });
+  p.click("#start");
+  p.click("#watchBeginTurn");
+  p.state().focus === 5 || assert.fail("3 Victories + 2 at the turn's start");
+  p.click('[data-action="planned"]');
+  assert.equal(p.q('label[for="target"]').textContent, "Which two allies?");
+  assert.equal(p.q("#target").value, "");
+  assert.equal(p.q("#die1"), null, "no roll");
+  p.fill("#target", "Gorak and Deesrak");
+  p.check("#targetConfirmed");
+  p.click("#recordSimple");
+  assert.equal(p.state().focus, 0);
+  assert.equal(p.state().guide.used.maneuver, true);
+  p.click("#undo");
+  assert.equal(p.state().focus, 5);
+  p.click('[data-view="learn"]');
+  p.fill("#learnSearch", "Planned");
+  assert.ok(p.q("#rule-ability-planned"), "Learn has the new ability");
+  assert.match(p.q("#rule-ability-planned").textContent, /Your class · Tactician/);
+  assert.equal(p.q("#rule-ability-mind"), null, "Learn no longer has Mind Game");
 });

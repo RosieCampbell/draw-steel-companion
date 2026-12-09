@@ -297,7 +297,7 @@
       level: 1,
       command: 0,
       projectPoints: 195,
-      characterChoices: {perks:[],advances:[],skills:['Strategy','Timescape','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','Mind Game'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
+      characterChoices: {perks:[],advances:[],skills:['Strategy','Timescape','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','This Is What We Planned For'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
       conds: {},
       projects: [],
       items: [],
@@ -368,6 +368,8 @@
     // dropped Society (a Sage career skill) to make room; Overwatch became Parry.
     // December 2026: the 3-Focus ability changed from Squad! Forward! to Battle Cry.
     choices.abilities=choices.abilities.map(v=>v==='Squad! Forward!'?'Battle Cry':v);
+    // December 2026: the 5-Focus ability changed from Mind Game to This Is What We Planned For.
+    choices.abilities=choices.abilities.map(v=>v==='Mind Game'?'This Is What We Planned For':v);
     if(choices.subclass==='Mastermind'){
       choices.subclass='Vanguard';
       choices.skills=choices.skills.map(v=>v==='Society'?'Gamble':v);
@@ -575,6 +577,19 @@
           "Three allies within 10 squares. Reason power roll: each target gains 1 / 2 / 3 surges by tier. No damage. The allies track their own surges.",
         target: true,
         roll: "Reason",
+        targetLabel: "Which three allies?",
+      },
+      planned: {
+        name: "This Is What We Planned For",
+        type: "maneuver",
+        cost: 5,
+        range: "10 squares",
+        intent: "help",
+        blurb: "Two allies who haven’t acted take their turns right after yours.",
+        detail:
+          "Two allies within 10 squares. Each one who hasn’t acted yet this round can take their turn immediately after yours, in any order. No roll.",
+        target: true,
+        targetLabel: "Which two allies?",
       },
       advance: {
         name: "Move",
@@ -628,6 +643,9 @@
       },
     };
     // Heroic abilities chosen when levelling up.
+    // Chosen heroic abilities appear only if they are in the saved choices.
+    for (const [id, name] of [["battlecry", "Battle Cry"], ["mind", "Mind Game"], ["planned", "This Is What We Planned For"]])
+      if (!s.characterChoices.abilities.includes(name)) delete list[id];
     const LEVEL_CARDS = {
       onme: { type: "maneuver", cost: 5, range: "1 burst", intent: "help", blurb: "Pull your squad together: steadier footing and 2 surges each.", after: "Recording adds your 2 surges; allies track their own." },
       frontal: { type: "maneuver", cost: 7, range: "Self", intent: "help", blurb: "Your Mark gets shoved around and allies charge it with their best strikes.", after: "Recording adds it to your lasting effects until the encounter ends or you are dying." },
@@ -990,7 +1008,9 @@
           s,
           result
             ? result.say
-            : a.name +
+            : id === "planned"
+              ? "I use This Is What We Planned For on " + o.target.trim() + ": each of you who hasn’t acted this round takes your turn right after mine, in any order."
+              : a.name +
                 " recorded" +
                 (o.target ? " · " + o.target.trim() : "") +
                 ".",
