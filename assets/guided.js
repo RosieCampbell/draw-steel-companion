@@ -698,11 +698,11 @@
     if (a.target)
       html +=
         '<label for="target">' +
-        (id === "strike" ? "Which ally?" : a.roll ? "Which three allies?" : "Which creature?") +
+        (id === "strike" ? "Which ally?" : a.targetLabel || "Which creature?") +
         '</label><input id="target" maxlength="120" autocomplete="off"' +
         (id === "strike" ? ' list="partyNames"' : "") +
         ' value="' +
-        escapeText(id === "strike" || a.roll ? "" : state.mark).replaceAll(
+        escapeText(id === "strike" || a.targetLabel ? "" : state.mark).replaceAll(
           '"',
           "&quot;",
         ) +
