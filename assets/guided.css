@@ -1192,3 +1192,4 @@ button .why {
 .lasting { border-top: 1px solid var(--line); padding: 12px 0; }
 .lasting ul { margin: 6px 0; padding-left: 18px; }
 .condition-tools { display: flex; gap: 14px; }
+.saved-choices { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 6px; }
