@@ -24,7 +24,7 @@ My Hero includes kit selection after a respite, notes, manual resource adjustmen
 ## Intentional limits
 
 - The app does not know enemy defenses, positions, potency resistance or ally resources. Confirm requirements at the table; targets resolve their own damage mitigation, healing and movement.
-- Mark, Patient Shot, the active melee signature, Mind Game, basic Strike Now!, Squad! Forward!, Move, Disengage, Catch Breath and Defend are represented. Other maneuvers, upgraded Strike Now! and potency surges use the integrated rules/manual adjustments.
+- Mark, Patient Shot, the active melee signature, Mind Game, basic Strike Now!, Battle Cry (Reason roll: 1 / 2 / 3 surges for each of three allies), Move, Disengage, Catch Breath and Defend are represented. Other maneuvers, upgraded Strike Now! and potency surges use the integrated rules/manual adjustments.
 - Conditions remind and restrict some obvious actions; conditional banes from fear, taunt, grabs and terrain must be entered manually. Saving throws and effect expiration are not automatic. Movement is recorded as an action, not tracked square by square.
 - A granted-extra-action/manual-correction control is explicit. It does not grant permission to take extra actions; the table determines that. Main-action trade-down is supported.
 - Local preview and the published site have different browser storage. To transfer a live session between addresses, use a JSON backup. No network or account synchronization exists.
@@ -51,3 +51,29 @@ Validation: 41 automated tests pass, including new UI coverage for temporary Sta
 Aravinthaya switched tactical doctrine from Mastermind to Vanguard. Parry replaces Overwatch under Other turns: it uses the once-per-round triggered action, offers the 1-Focus option (melee 3, shift up to 2), and is unavailable while Dazed or Slowed. Commanding Presence replaces Studied Commander in Learn. The doctrine skill changed from Timescape (lore) to Gamble (interpersonal). Saved heroes and backups recorded as Mastermind are updated to these choices when loaded; the save format is unchanged. The original sheet (index.html) was not updated.
 
 Learn links to the player's private Google Drive copies of Heroes and the Starter Rules. They open only for the Google account that owns them; the PDFs are not part of this repository.
+
+## Levelling up (December 2026)
+
+Saves now store a `level`. Saves and backups without one load as level 1. My Hero has a Level & Experience card. It shows XP against the Heroic Advancement thresholds (Heroes: level 2 at 16 XP, then every 16 XP up to level 10 at 144). Once XP reaches the next threshold outside combat, **Level up** opens a dialog for that level's Tactician (Vanguard) features. It lists what you gain and asks for that level's choices: a perk at 2, 4, 6, 8 and 10, a skill at 4, 7 and 10, and a heroic ability at 2, 3, 5, 6, 8 and 9. Undo reverses the whole level-up. Each choice is stored in `characterChoices.advances`, and the perks, skills and abilities lists are updated too.
+
+Numbers that follow the level:
+- **Stamina:** 21 + 9 per level after 1st + the kit's Stamina bonus once per echelon (levels 1–3, 4–6, 7–9, 10). Winded and Recovery value follow it. Shining Armor: 33, 42, 51, 72 … 150 at level 10.
+- **Characteristics:** Might and Reason 3 at level 4. Every characteristic +1 (max 4) at level 7. Might and Reason 5 at level 10.
+- **What follows Might and Reason:** all damage, the power-roll bonus, surge damage, potencies, and the Mark and Parry numbers.
+- **Focus:** +3 per turn at level 7, +4 at level 10. Mark damage gives +2 Focus from level 4.
+- **Kit attacks** (Patient Shot, the melee kit signature, free strikes):
+  - Level 4: the roller adds an edge.
+  - Level 6: it cancels one bane.
+  - Level 9: an automatic tier 3.
+
+Features in play:
+- **My turn:** the chosen heroic abilities are action cards. Strikes roll with your numbers. Encounter-long effects (the 7-Focus maneuvers, That One Is Mine!) appear under **Lasting effects** in the sidebar. They clear when the encounter ends or you are dying.
+- **Other turns:** Out of Position, Melee Superiority, See Your Enemies Driven Before You, No Dying on My Watch, Instant Retaliation and Finish Them! each have an entry. Each entry checks Focus, Mark, Dazed and the triggered action.
+- **Sidebar:** Shake It Off (level 5) sits next to Conditions. Command (level 10) has its own counter and grows at each respite.
+- **Learn reference only:** features with no tracker effect, such as Seize the Initiative, Tactical Offensive, Shock and Awe and Warmaster, are Learn entries.
+
+Perks you choose are listed under Level & Experience and in Learn. Lie Detector's reminder notes it spends a hero token from the shared pool.
+
+Battle Cry replaced Squad! Forward! as the 3-Focus ability in December 2026. Saves that list Squad! Forward! load with Battle Cry.
+
+Limits: the app records the outcome. Allies' effects, positions and the Director's rulings stay at the table. Command's tier changes are applied by spending it manually. The older legacy sheet does not preserve `level` or the level choices.

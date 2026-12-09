@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261208-vanguard" />
-    <script defer src="assets/guided-engine.js?v=20261208-vanguard"></script>
-    <script defer src="assets/guided-learning.js?v=20261208-vanguard"></script>
-    <script defer src="assets/guided.js?v=20261208-vanguard"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261208-battlecry" />
+    <script defer src="assets/guided-engine.js?v=20261208-battlecry"></script>
+    <script defer src="assets/guided-learning.js?v=20261208-battlecry"></script>
+    <script defer src="assets/guided.js?v=20261208-battlecry"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -64,7 +64,7 @@
             <div>
               <p class="eyebrow">Your tactician</p>
               <h2>Aravinthaya</h2>
-              <p class="muted">Memonek · Vanguard · Level 1</p>
+              <p class="muted">Memonek · Vanguard · Level <span id="railLevel">1</span><span id="railLevelReady" class="level-ready"></span></p>
             </div>
           </div>
           <div class="stamina">
@@ -126,10 +126,20 @@
             ><strong id="markName">No one yet</strong>
             <p class="small muted">Your Tactician Mark applies to this creature.</p>
           </div>
+          <div id="lastingBox" class="lasting" hidden>
+            <span class="eyebrow">Lasting effects</span>
+            <ul id="lastingList"></ul>
+            <p class="small muted">Until the encounter ends or you are dying.</p>
+          </div>
+          <section id="commandBox" class="rail-recoveries" aria-label="Command" hidden>
+            <label for="railCommand">Command</label>
+            <div class="inline-counter"><button data-adjust="command" data-delta="-1" aria-label="Decrease Command">−</button><input id="railCommand" data-set="command" type="number" min="0" aria-label="Command" class="editable-stat"><button data-adjust="command" data-delta="1" aria-label="Increase Command">+</button></div>
+            <p class="small muted">Gained at each respite, equal to the XP gained.</p>
+          </section>
           <div class="conditions">
             <div class="stat-label">
               <span class="eyebrow">Conditions</span
-              ><button id="conditionOpen" class="text-button">Manage</button>
+              ><span class="condition-tools"><button id="shakeOff" class="text-button" hidden>Shake It Off</button><button id="conditionOpen" class="text-button">Manage</button></span>
             </div>
             <div id="conditionsList">
               <p class="small muted">Nothing holding you back.</p>
@@ -156,6 +166,10 @@
               ><button data-phase="rest">Between fights</button>
             </div>
             <div id="restPanel" class="phase-panel">
+              <div id="levelReady" class="callout" hidden>
+                <p><b>Level up ready</b><br /><span id="levelReadyText"></span></p>
+                <button class="secondary" data-view="hero">Open My Hero →</button>
+              </div>
               <div class="feature-card">
                 <span class="chapter">01 / GET READY</span>
                 <h2>Starting a combat encounter</h2>
@@ -201,10 +215,10 @@
               <div id="turnStartCard" class="callout">
                 <p>
                   <b>Start your turn</b><br />Record its start to gain
-                  2 Focus.
+                  <span class="turn-focus">2</span> Focus.
                 </p>
                 <button id="beginTurn" class="primary-button">
-                  Begin my turn · +2 Focus
+                  Begin my turn · +<span class="turn-focus">2</span> Focus
                 </button>
               </div>
               <div
@@ -247,7 +261,7 @@
                 <p>Confirm an event below when it happens at the table.</p>
                 <div class="button-row">
                   <button id="watchBeginTurn" class="primary-button">
-                    It’s my turn · +2 Focus</button
+                    It’s my turn · +<span class="turn-focus">2</span> Focus</button
                   ><button id="nextRound" class="secondary">
                     Start next round
                   </button>
@@ -259,12 +273,12 @@
                   <div>
                     <h3>Someone damaged your Mark</h3>
                     <p>
-                      First time this round? Gain 1 Focus. On any qualifying
+                      First time this round? Gain <span class="mark-focus">1</span> Focus. On any qualifying
                       hit, you may also spend 1 Focus for a Mark benefit.
                     </p>
                     <div class="button-row">
                       <button id="markHit" class="secondary">
-                        First hit · gain 1 Focus</button
+                        First hit · gain <span class="mark-focus">1</span> Focus</button
                       ><button id="markPerk" class="text-button">
                         Choose a Mark benefit →
                       </button>
@@ -285,6 +299,7 @@
                     ><small id="allyStatus"></small>
                   </div>
                 </article>
+                <div id="featureEvents" class="feature-events"></div>
                 <article>
                   <span class="event-icon">↗</span>
                   <div>
@@ -306,6 +321,11 @@
                   shifting, you may make a melee free strike. You can’t do so
                   with a bane against them. This is a free triggered action; it
                   doesn’t use your triggered action, but Dazed prevents it.
+                </p>
+                <p id="oppSuperiority" hidden>
+                  <b>Melee Superiority:</b> when you make an opportunity
+                  attack, the target’s speed drops to 0 until the end of the
+                  current turn.
                 </p>
                 <p id="freeStrikeNumbers"></p>
                 <button class="text-button" data-rule="turns">Combat rules →</button>
@@ -330,7 +350,7 @@
               <p class="eyebrow">02 / MY HERO</p>
               <h1>Aravinthaya</h1>
               <p class="intro">
-                Level 1 Memonek tactician · Vanguard
+                Level <span id="heroLevel">1</span> Memonek tactician · Vanguard
               </p>
             </div>
             <div class="feature-card">
@@ -338,18 +358,22 @@
               <p>
                 Your Mark gives eligible allies an edge against one creature. You can spend Focus on heroic abilities and on benefits when that creature takes rolled damage.
               </p>
-              <div class="characteristics">
-                <span>Might <b>+2</b></span
-                ><span>Agility <b>−1</b></span
-                ><span>Reason <b>+2</b></span
-                ><span>Intuition <b>−1</b></span
-                ><span>Presence <b>+2</b></span>
-              </div>
+              <div class="characteristics" id="characteristics"></div>
               <p class="small">
                 Your attacks use Might. Your Reason sets the strength of your
                 Mark benefits and potencies.
               </p>
             </div>
+            <section id="levelCard" class="plain-card" aria-labelledby="levelTitle">
+              <p class="eyebrow">LEVEL &amp; EXPERIENCE</p>
+              <h2 id="levelTitle">Level 1</h2>
+              <p id="levelProgress"></p>
+              <div class="health-track xp-track" aria-hidden="true"><span id="xpFill"></span></div>
+              <button id="levelUp" class="primary-button" hidden>Level up to 2 →</button>
+              <p id="levelNote" class="small muted"></p>
+              <ul id="levelFeatures"></ul>
+              <p class="small muted">Edit XP under Campaign records. A completed respite adds your Victories to XP.</p>
+            </section>
             <div class="hero-grid">
               <article class="plain-card">
                 <p class="eyebrow">YOUR KITS</p>
