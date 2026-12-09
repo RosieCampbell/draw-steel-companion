@@ -204,14 +204,37 @@
   }
   // Everything you can do, as a static list: it doesn't depend on what has
   // been recorded, so it still helps if the Mark wasn't tracked.
+  // Cheat sheet folding and the right column's width live in this browser
+  // only, apart from the hero save.
+  const FOLD_KEY = "ds-cheat-folded",
+    WIDTH_KEY = "ds-side-width";
+  function folded() {
+    try {
+      const v = JSON.parse(localStorage.getItem(FOLD_KEY));
+      return Array.isArray(v) ? v : [];
+    } catch (e) {
+      return [];
+    }
+  }
   function cheatSheet() {
     const ch = state.characterChoices,
+      shut = folded(),
+      jumps = [],
       li = (name, text) => "<li><b>" + escapeText(name) + "</b> " + escapeText(text) + "</li>",
-      sec = (title, note, items) =>
-        '<section class="cheat-section"><h3>' + escapeText(title) + "</h3>" +
-        (note ? '<p class="small muted">' + escapeText(note) + "</p>" : "") +
-        "<ul>" + items.join("") + "</ul></section>",
+      sec = (id, title, note, items, short) => {
+        jumps.push([id, short || title]);
+        return (
+          '<details class="cheat-section" id="cheat-' + id + '"' + (shut.includes(id) ? "" : " open") +
+          "><summary><h3>" + escapeText(title) + "</h3></summary>" +
+          (note ? '<p class="small muted">' + escapeText(note) + "</p>" : "") +
+          "<ul>" + items.join("") + "</ul></details>"
+        );
+      },
+      sign = (n) => (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0"),
       abilities = D.abilities(state),
+      v = D.vitals(state),
+      k = D.KITS[state.kit2],
+      highest = Math.max(...Object.values(D.characteristics(state))),
       heroic = Object.entries(abilities)
         .filter(([id, a]) => a.cost > 0 && id !== "creative")
         .sort((x, y) => x[1].cost - y[1].cost)
@@ -223,26 +246,68 @@
             t.feature + (t.cost ? " · " + t.cost + " Focus" : ""),
             t.when + ". " + (t.trig ? "Uses your triggered action." : t.free ? "Free triggered action." : "Mark benefit."),
           ),
-        );
-    return (
-      sec("Gain Focus", "", [
+        ),
+      lasts = { save: "save ends", eot: "until the end of your turn", until: "until removed" },
+      conditions = Object.entries(D.CONDITIONS)
+        .sort(([a], [b]) => (state.conds[b] ? 1 : 0) - (state.conds[a] ? 1 : 0))
+        .map(([name, text]) =>
+          state.conds[name]
+            ? '<li class="cheat-active"><b>' + escapeText(name) + " · you have this (" + lasts[state.conds[name]] + "):</b> " + escapeText(text) + "</li>"
+            : li(name + ":", text),
+        ),
+      active = Object.keys(state.conds).length;
+    const body =
+      sec("focus", "Gain Focus", "", [
         li("Start of your turn:", "+" + D.turnFocus(state)),
         li("Your Mark takes damage:", "first time each round, from you or an ally: +" + D.markFocus(state)),
         li("An ally uses a heroic ability:", "within 10 squares, first time each round: +1"),
-      ]) +
-      sec("Mark benefits · 1 Focus", "When you or an ally deals rolled damage to your Mark with an ability. One per hit.", markBenefits().map((b) => "<li>" + escapeText(b) + "</li>")) +
-      (heroic.length ? sec("Heroic abilities", "", heroic) : "") +
-      sec("Triggered and free", "", [
+      ], "Focus") +
+      sec("mark", "Mark benefits · 1 Focus", "When you or an ally deals rolled damage to your Mark with an ability. One per hit.", markBenefits().map((b) => "<li>" + escapeText(b) + "</li>"), "Mark") +
+      (heroic.length ? sec("heroic", "Heroic abilities", "", heroic, "Heroic") : "") +
+      sec("triggered", "Triggered and free", "", [
         li("Parry:", "a creature damages you or an ally within 2 squares. Shift 1; if the target is you, or you end next to them, they take half damage. Uses your triggered action."),
         li("Opportunity attack:", "an adjacent enemy moves away without shifting. Melee free strike, " + D.damage(state, "freestrike").join(" / ") + " damage. Free."),
         ...triggers,
-      ]) +
-      sec("Always available", "", [
+      ], "Triggered") +
+      sec("always", "Always available", "", [
         li("Mark:", "maneuver · one creature within 10 squares. You and allies in your line of effect get an edge against it."),
         li("Free strike:", "main action · melee " + D.damage(state, "freestrike").join("/") + " or ranged " + D.damage(state, "freestrike", true).join("/") + "."),
-      ]) +
-      sec("Memonek", "", ANCESTRY.map((t) => "<li>" + escapeText(t) + "</li>")) +
+      ], "Always") +
+      sec("actions", "Anyone can do", "You can swap your main action for a second maneuver or move.", [
+        li("Charge · main:", "move up to your speed in a straight line, then make a melee free strike. No shifting or difficult terrain."),
+        li("Defend · main:", "ability rolls against you take a double bane until your next turn; double edge on tests to resist effects. No benefit while you have a creature taunted."),
+        li("Heal · main:", "an adjacent creature can spend a Recovery or make a saving throw."),
+        li("Aid Attack · maneuver:", "pick an adjacent enemy. An ally’s next ability roll against it before your next turn gains an edge."),
+        li("Catch Breath · maneuver:", "spend a Recovery to regain " + v.heal + " Stamina. Not while dying."),
+        li("Grab · maneuver:", "melee 1, Might roll. Nothing · grab them but they get a free strike on you · grabbed. Targets your size or smaller (up to your Might in size)."),
+        li("Knockback · maneuver:", "melee 1, Might roll. Push 1 / 2 / 3. Same size limit as Grab."),
+        li("Escape Grab · maneuver:", "Might or Agility roll. Nothing · escape but they get a free strike on you · escape. Bane if you’re smaller than the grabber."),
+        li("Stand Up · maneuver:", "stop being prone, or help a willing adjacent creature up."),
+        li("Hide · maneuver:", "needs cover or concealment and nobody observing you."),
+        li("Also maneuvers:", "search for hidden creatures, use a potion or other consumable, most tests in combat."),
+      ], "Actions") +
+      sec("rolls", "Rolls and surges", "", [
+        li("Power roll:", "2d10 + characteristic. 11 or lower tier 1 · 12–16 tier 2 · 17+ tier 3."),
+        li("Edges and banes:", "edge +2, bane −2. A double edge raises the tier by one; a double bane lowers it. An edge and a bane cancel."),
+        li("Natural 19 or 20:", "always tier 3. On a main-action ability roll it’s a critical hit: take another main action straight after."),
+        li("Surges:", "when you deal rolled damage, spend up to 3 for +" + highest + " damage each to one target. Or spend 2 to raise one target’s potency by 1."),
+        li("Tests:", "a relevant skill adds +2. Skills don’t add to attacks."),
+      ], "Rolls") +
+      sec("conditions", "Conditions", active ? "" : "You have none right now.", conditions) +
+      sec("numbers", "Your numbers", "", [
+        li("Stamina:", v.max + " · winded at " + v.wind + " · dying at 0 or lower · dead at −" + v.wind + "."),
+        li("Dying:", "you can’t Catch Breath and you’re bleeding until you’re no longer dying. You can still act; allies can help you spend Recoveries."),
+        li("Recoveries:", state.rec + " left · each restores " + v.heal + " Stamina."),
+        li("Movement:", "speed 6 · disengage 2 · stability " + k.stability + "."),
+        li("Kit:", k.name + " + Sniper."),
+        li("Characteristics:", Object.entries(D.characteristics(state)).map(([n, c]) => n + " " + sign(c)).join(" · ") + "."),
+        ...state.gear.map((g) => li(g.n + ":", g.d)),
+      ], "Numbers") +
+      sec("party", "Your party", "Strike Now! lets an ally use one of these. They can always pick a free strike instead.",
+        D.PARTY.flatMap((h) => h.abilities.map((a) => li(h.name + " · " + a.name + ":", a.reach + ". " + a.effect))), "Party") +
+      sec("ancestry", "Memonek", "", ANCESTRY.map((t) => "<li>" + escapeText(t) + "</li>")) +
       sec(
+        "skills",
         "Skills",
         "A relevant skill adds +2 to a test.",
         skillGroups()
@@ -251,13 +316,19 @@
       ) +
       (ch.perks.length || ch.titles.length
         ? sec(
+            "perks",
             "Perks and titles",
             "",
             ch.perks
               .map((p) => li(p + ":", D.perkNote(p)))
               .concat(ch.titles.map((t) => li(t + ":", D.titleNote(t)))),
+            "Perks",
           )
-        : "")
+        : "");
+    return (
+      '<nav class="cheat-jump" aria-label="Jump to section">' +
+      jumps.map(([id, label]) => '<button type="button" data-jump="' + id + '">' + escapeText(label) + "</button>").join("") +
+      "</nav>" + body
     );
   }
   function canAutoStart() {
@@ -1119,6 +1190,73 @@
     side = "";
     render();
   };
+  // Fold or unfold a cheat sheet section; remember it in this browser.
+  $("#cheatBody").addEventListener(
+    "toggle",
+    (e) => {
+      const id = e.target.id.replace(/^cheat-/, "");
+      if (!e.target.matches("details.cheat-section")) return;
+      const set = new Set(folded());
+      e.target.open ? set.delete(id) : set.add(id);
+      try {
+        localStorage.setItem(FOLD_KEY, JSON.stringify([...set]));
+      } catch (err) {}
+    },
+    true,
+  );
+  $("#cheatBody").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-jump]");
+    if (!b) return;
+    const el = $("#cheat-" + b.dataset.jump);
+    el.open = true;
+    // Scroll only the right column when it scrolls on its own; otherwise the page.
+    const sc = $(".side-scroll"),
+      jump = $(".cheat-jump").offsetHeight;
+    if (sc.scrollHeight > sc.clientHeight + 1)
+      sc.scrollTo({ top: sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top - jump - 6, behavior: "smooth" });
+    else el.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  });
+  // Drag the right column's left edge to resize it.
+  const SIDE_DEFAULT = 340;
+  function setSideWidth(px, save) {
+    const max = Math.max(280, Math.min(720, window.innerWidth - 760)),
+      w = Math.round(Math.min(max, Math.max(280, px)));
+    $(".layout").style.setProperty("--side-width", w + "px");
+    $("#sideResize").setAttribute("aria-valuenow", String(w));
+    if (save)
+      try {
+        localStorage.setItem(WIDTH_KEY, String(w));
+      } catch (err) {}
+  }
+  setSideWidth(Number(read(WIDTH_KEY)) || SIDE_DEFAULT, false);
+  $("#sideResize").addEventListener("pointerdown", (e) => {
+    const startX = e.clientX,
+      startW = $("#sidePanel").getBoundingClientRect().width,
+      handle = e.currentTarget;
+    e.preventDefault();
+    handle.setPointerCapture?.(e.pointerId);
+    document.body.classList.add("resizing");
+    const move = (m) => setSideWidth(startW + (startX - m.clientX), false),
+      up = (u) => {
+        setSideWidth(startW + (startX - u.clientX), true);
+        document.body.classList.remove("resizing");
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", up);
+        handle.removeEventListener("pointercancel", up);
+      };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  });
+  $("#sideResize").addEventListener("keydown", (e) => {
+    const now = $("#sidePanel").getBoundingClientRect().width,
+      step = { ArrowLeft: 20, ArrowRight: -20 }[e.key];
+    if (step) {
+      e.preventDefault();
+      setSideWidth(now + step, true);
+    }
+  });
+  $("#sideResize").addEventListener("dblclick", () => setSideWidth(SIDE_DEFAULT, true));
   $("#cheatToggle").onclick = () => {
     side = side === "cheat" ? "" : "cheat";
     render();

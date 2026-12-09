@@ -1315,3 +1315,50 @@ test("cheat sheet: opens from any screen, lists Mark benefits with your numbers 
   p.click("#cheatToggle");
   assert.equal(p.q("#sidePanel").hidden, true, "the toggle closes it");
 });
+
+test("cheat sheet: conditions, rolls, actions, numbers and party; active conditions first", async (t) => {
+  const p = await page(t);
+  const v = D.vitals(realFresh());
+  p.click("#cheatToggle");
+  const text = p.q("#cheatBody").textContent;
+  assert.match(text, /You have none right now/);
+  assert.match(text, /Restrained:/);
+  assert.match(text, /17\+ tier 3/);
+  assert.match(text, /Natural 19 or 20:/);
+  assert.match(text, /Knockback · maneuver:/);
+  assert.match(text, new RegExp("winded at " + v.wind + " · dying at 0 or lower · dead at −" + v.wind));
+  assert.match(text, /Brummix · Witty Banter:/);
+  const jumps = [...p.q("#cheatBody").querySelectorAll("[data-jump]")].map((b) => b.dataset.jump);
+  for (const id of ["focus", "mark", "conditions", "rolls", "actions", "party", "skills"]) assert.ok(jumps.includes(id), id);
+  assert.ok(jumps.every((id) => p.q("#cheat-" + id)), "every jump link has a section");
+
+  const q = await page(t, { [PRACTICE]: JSON.stringify({ ...realFresh(), conds: { Slowed: "save" } }) });
+  q.click("#cheatToggle");
+  const first = q.q("#cheat-conditions li");
+  assert.ok(first.classList.contains("cheat-active"));
+  assert.match(first.textContent, /^Slowed · you have this \(save ends\)/);
+});
+
+test("cheat sheet: folded sections and the column width are remembered, outside the hero save", async (t) => {
+  const p = await page(t);
+  p.click("#cheatToggle");
+  const sec = p.q("#cheat-rolls");
+  assert.equal(sec.open, true);
+  sec.open = false;
+  sec.dispatchEvent(new p.w.Event("toggle"));
+  assert.deepEqual(JSON.parse(p.w.localStorage.getItem("ds-cheat-folded")), ["rolls"]);
+  p.click("#cheatClose");
+  p.click("#cheatToggle");
+  assert.equal(p.q("#cheat-rolls").open, false, "stays folded after re-render");
+  p.click('[data-jump="rolls"]');
+  assert.equal(p.q("#cheat-rolls").open, true, "jumping unfolds it");
+
+  const handle = p.q("#sideResize");
+  handle.dispatchEvent(new p.w.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+  const saved = Number(p.w.localStorage.getItem("ds-side-width"));
+  assert.ok(saved >= 280 && saved <= 720, "width saved within limits");
+  assert.equal(p.q(".layout").style.getPropertyValue("--side-width"), saved + "px");
+  const again = await page(t, { "ds-side-width": "500" });
+  assert.equal(again.q(".layout").style.getPropertyValue("--side-width"), Math.min(500, Math.max(280, Math.min(720, again.w.innerWidth - 760))) + "px");
+  assert.equal(p.w.localStorage.getItem(LIVE) === null || !/ds-side|cheat-folded/.test(p.w.localStorage.getItem(LIVE)), true);
+});

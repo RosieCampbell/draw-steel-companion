@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261209-cheat2" />
-    <script defer src="assets/guided-engine.js?v=20261209-cheat2"></script>
-    <script defer src="assets/guided-learning.js?v=20261209-cheat2"></script>
-    <script defer src="assets/guided.js?v=20261209-cheat2"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261209-cheat3" />
+    <script defer src="assets/guided-engine.js?v=20261209-cheat3"></script>
+    <script defer src="assets/guided-learning.js?v=20261209-cheat3"></script>
+    <script defer src="assets/guided.js?v=20261209-cheat3"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -269,6 +269,8 @@
           </footer>
         </main>
         <aside id="sidePanel" class="side-panel" aria-label="Reactions, notes and rules">
+          <div id="sideResize" class="side-resize" role="separator" aria-orientation="vertical" aria-label="Resize this column (arrow keys; double-click to reset)" aria-valuemin="280" aria-valuemax="720" tabindex="0" title="Drag to resize · double-click to reset"></div>
+          <div class="side-scroll">
           <section id="reactionsPanel" aria-labelledby="reactionsTitle" hidden>
             <h2 id="reactionsTitle" class="side-title">Reactions</h2>
               <div class="event-list">
@@ -352,6 +354,7 @@
             <p class="rulebook-links"><b>Rulebooks:</b> <a href="https://drive.google.com/file/d/1ReDxIUZKHc8k20NJMQlFtkKNcyUmFhXv/view" target="_blank" rel="noopener">Heroes (PDF)</a> · <a href="https://drive.google.com/file/d/1Kg6oW9Qs-RkBX99aMeHqi2tO0JvAirDP/view" target="_blank" rel="noopener">Starter Rules (PDF)</a></p></p>
                         <section id="learn-rules"><label for="learnSearch">Find a rule or ability</label><input id="learnSearch" type="search" placeholder="Search e.g. charge, dying, Mark"><label for="learnScope">Show</label><select id="learnScope"><option value="all">All rules</option><option value="everyone">General rules</option><option value="hero">Your hero’s features</option></select><p id="ruleCount" role="status" class="small muted"></p><div id="ruleLibrary"></div></section>
           </section>
+          </div>
         </aside>
       </div>
     </div>
