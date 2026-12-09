@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>Aravinthaya · Draw Steel Field Guide</title>
-    <link rel="stylesheet" href="assets/guided.css?v=20261208-vanguard" />
-    <script defer src="assets/guided-engine.js?v=20261208-vanguard"></script>
-    <script defer src="assets/guided-learning.js?v=20261208-vanguard"></script>
-    <script defer src="assets/guided.js?v=20261208-vanguard"></script>
+    <link rel="stylesheet" href="assets/guided.css?v=20261208-levelup" />
+    <script defer src="assets/guided-engine.js?v=20261208-levelup"></script>
+    <script defer src="assets/guided-learning.js?v=20261208-levelup"></script>
+    <script defer src="assets/guided.js?v=20261208-levelup"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
   <body>
@@ -64,7 +64,7 @@
             <div>
               <p class="eyebrow">Your tactician</p>
               <h2>Aravinthaya</h2>
-              <p class="muted">Memonek · Vanguard · Level 1</p>
+              <p class="muted">Memonek · Vanguard · Level <span id="railLevel">1</span><span id="railLevelReady" class="level-ready"></span></p>
             </div>
           </div>
           <div class="stamina">
@@ -156,6 +156,10 @@
               ><button data-phase="rest">Between fights</button>
             </div>
             <div id="restPanel" class="phase-panel">
+              <div id="levelReady" class="callout" hidden>
+                <p><b>Level up ready</b><br /><span id="levelReadyText"></span></p>
+                <button class="secondary" data-view="hero">Open My Hero →</button>
+              </div>
               <div class="feature-card">
                 <span class="chapter">01 / GET READY</span>
                 <h2>Starting a combat encounter</h2>
@@ -285,6 +289,34 @@
                     ><small id="allyStatus"></small>
                   </div>
                 </article>
+                <article id="superiorityCard" hidden>
+                  <span class="event-icon">⛉</span>
+                  <div>
+                    <h3>Your Mark tries to move or shift within your melee reach</h3>
+                    <p>
+                      Melee Superiority: spend 2 Focus to make a melee free
+                      strike against it. A free triggered action; it doesn’t
+                      use Parry’s triggered action.
+                    </p>
+                    <button id="superiority" class="secondary">
+                      Free strike · spend 2 Focus</button
+                    ><small id="superiorityStatus"></small>
+                  </div>
+                </article>
+                <article id="noDyingCard" hidden>
+                  <span class="event-icon">✚</span>
+                  <div>
+                    <h3>An enemy within 5 squares damages an ally</h3>
+                    <p>
+                      No Dying on My Watch: rush to the ally. They can spend a
+                      Recovery and gain temporary Stamina; the enemy may be
+                      frightened of them.
+                    </p>
+                    <button id="noDying" class="secondary">
+                      Use No Dying on My Watch · 5 Focus</button
+                    ><small id="noDyingStatus"></small>
+                  </div>
+                </article>
                 <article>
                   <span class="event-icon">↗</span>
                   <div>
@@ -306,6 +338,11 @@
                   shifting, you may make a melee free strike. You can’t do so
                   with a bane against them. This is a free triggered action; it
                   doesn’t use your triggered action, but Dazed prevents it.
+                </p>
+                <p id="oppSuperiority" hidden>
+                  <b>Melee Superiority:</b> when you make an opportunity
+                  attack, the target’s speed drops to 0 until the end of the
+                  current turn.
                 </p>
                 <p id="freeStrikeNumbers"></p>
                 <button class="text-button" data-rule="turns">Combat rules →</button>
@@ -330,7 +367,7 @@
               <p class="eyebrow">02 / MY HERO</p>
               <h1>Aravinthaya</h1>
               <p class="intro">
-                Level 1 Memonek tactician · Vanguard
+                Level <span id="heroLevel">1</span> Memonek tactician · Vanguard
               </p>
             </div>
             <div class="feature-card">
@@ -350,6 +387,16 @@
                 Mark benefits and potencies.
               </p>
             </div>
+            <section id="levelCard" class="plain-card" aria-labelledby="levelTitle">
+              <p class="eyebrow">LEVEL &amp; EXPERIENCE</p>
+              <h2 id="levelTitle">Level 1</h2>
+              <p id="levelProgress"></p>
+              <div class="health-track xp-track" aria-hidden="true"><span id="xpFill"></span></div>
+              <button id="levelUp" class="primary-button" hidden>Level up to 2 →</button>
+              <p id="levelNote" class="small muted"></p>
+              <ul id="levelFeatures"></ul>
+              <p class="small muted">Edit XP under Campaign records. A completed respite adds your Victories to XP.</p>
+            </section>
             <div class="hero-grid">
               <article class="plain-card">
                 <p class="eyebrow">YOUR KITS</p>

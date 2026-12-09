@@ -51,3 +51,16 @@ Validation: 41 automated tests pass, including new UI coverage for temporary Sta
 Aravinthaya switched tactical doctrine from Mastermind to Vanguard. Parry replaces Overwatch under Other turns: it uses the once-per-round triggered action, offers the 1-Focus option (melee 3, shift up to 2), and is unavailable while Dazed or Slowed. Commanding Presence replaces Studied Commander in Learn. The doctrine skill changed from Timescape (lore) to Gamble (interpersonal). Saved heroes and backups recorded as Mastermind are updated to these choices when loaded; the save format is unchanged. The original sheet (index.html) was not updated.
 
 Learn links to the player's private Google Drive copies of Heroes and the Starter Rules. They open only for the Google account that owns them; the PDFs are not part of this repository.
+
+## Levelling up (December 2026)
+
+Saves now store a `level`. Saves and backups without one load as level 1. My Hero has a Level & Experience card. It shows XP against the Heroic Advancement thresholds (Heroes: level 2 at 16 XP, then every 16 XP up to level 10 at 144). Once XP reaches the next threshold outside combat, **Level up** opens a dialog for the level-2 Tactician choices. You pick a perk (exploration, interpersonal or intrigue) and one 2nd-level Vanguard ability. The level-up also records Melee Superiority. Undo reverses the whole level-up.
+
+Max Stamina is derived as 21 + 9 per level after 1st + the kit's first-echelon bonus (Shining Armor 12, Mountain 9, Panther 6). Winded and Recovery value follow it. At level 2 that gives Shining Armor 42 / 21 / 14. The sidebar and My Hero headers show the stored level.
+
+Level-2 features in play:
+- **Melee Superiority**: Other turns shows its Mark benefit (2 Focus, free triggered action, melee free strike when the Mark moves or shifts in reach). The opportunity-attack note adds the speed-0 effect. Learn has an entry.
+- **Squad! On Me!** (if chosen): an action card (maneuver, 5 Focus) that adds your 2 surges.
+- **No Dying on My Watch** (if chosen): an Other turns entry that spends 5 Focus and the triggered action, with a Learn entry. The player rolls; the dialog lists the potency thresholds.
+
+Only level 2 can be recorded. At 32+ XP the card says level 3 isn't built yet. The older legacy sheet does not preserve `level` or the recorded perks.

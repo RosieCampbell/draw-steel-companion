@@ -329,13 +329,13 @@ test('temporary Stamina reports non-stacking, absorbs damage, and bleeding bypas
 test('respite restores resources and converts Victories once, with confirmation and undo',async t=>{
  const s=D.fresh();s.stam=4;s.rec=2;s.vict=3;s.xp=7;
  const p=await page(t,{[PRACTICE]:JSON.stringify(s)});p.click('#respite');assert.equal(p.state(PRACTICE).stam,4);p.click('#confirmRespite');
- assert.equal(p.state(PRACTICE).stam,D.KITS[s.kit2].max);assert.equal(p.state(PRACTICE).rec,10);assert.equal(p.state(PRACTICE).xp,10);assert.equal(p.state(PRACTICE).vict,0);
+ assert.equal(p.state(PRACTICE).stam,D.vitals(s).max);assert.equal(p.state(PRACTICE).rec,10);assert.equal(p.state(PRACTICE).xp,10);assert.equal(p.state(PRACTICE).vict,0);
  p.click('#respite');p.click('#confirmRespite');assert.equal(p.state(PRACTICE).xp,10);p.click('#undo');p.click('#undo');assert.equal(p.state(PRACTICE).stam,4);
  assert.throws(()=>D.apply(start(),{type:'respite'}));
 });
 test('an ally-granted Recovery heals during combat without spending the maneuver, including while dying',()=>{
  let s=start();s.stam=-2;const before={...s.guide.used};s=D.apply(s,{type:'grantedRecovery'});
- assert.equal(s.rec,9);assert.equal(s.stam,D.KITS[s.kit2].heal-2);assert.deepEqual(s.guide.used,before);
+ assert.equal(s.rec,9);assert.equal(s.stam,D.vitals(s).heal-2);assert.deepEqual(s.guide.used,before);
  s.rec=0;assert.throws(()=>D.apply(s,{type:'grantedRecovery'}));
 });
 test('file restore preserves low Recoveries in the sidebar, saved state and subsequent reload',async t=>{
@@ -348,7 +348,7 @@ test('file restore preserves low Recoveries in the sidebar, saved state and subs
 
 test('Panther uses its own stats and Devastating Rush, preserves action budget and respects movement restrictions',()=>{
  let s=D.apply(D.fresh(),{type:'kit',kit:'panther'});
- assert.equal(s.stam,27);assert.equal(D.KITS.panther.heal,9);assert.equal(D.KITS.panther.stability,1);
+ assert.equal(s.stam,27);assert.equal(D.vitals(s).heal,9);assert.equal(D.KITS.panther.stability,1);
  s=D.apply(D.apply(s,{type:'start'}),{type:'turn'});
  assert.equal(D.abilities(s).melee.name,'Devastating Rush');
  assert.equal(D.rollResult(s,'melee',{...options,rush:3}).damage,9);
@@ -548,4 +548,170 @@ test("Vanguard shows in the page, Parry is recordable in Other turns, and Learn 
   search.value = "Parry";
   search.dispatchEvent(new p.w.Event("input"));
   assert.match(p.q("#rule-parry").textContent, /Your subclass · Vanguard/);
+});
+
+test("saves without a level or perks load as level 1 with level-1 Stamina", () => {
+  const old = JSON.parse(JSON.stringify(D.fresh()));
+  delete old.level;
+  delete old.characterChoices.perks;
+  old.xp = 11;
+  const s = D.validate(old);
+  assert.equal(s.level, 1);
+  assert.deepEqual(s.characterChoices.perks, []);
+  assert.deepEqual(D.vitals(s), { max: 33, wind: 16, heal: 11, level: 1 });
+  for (const [kit, max, wind, heal] of [["panther", 27, 13, 9], ["mountain", 30, 15, 10]])
+    assert.deepEqual(D.vitals({ ...s, kit2: kit }), { max, wind, heal, level: 1 });
+  assert.throws(() => D.validate({ ...old, level: 0 }), /level/);
+  assert.throws(() => D.validate({ ...old, level: 11 }), /level/);
+  assert.throws(() => D.validate({ ...old, level: "2" }));
+});
+
+test("XP thresholds follow Heroic Advancement: 16 for level 2, then every 16 to 144", () => {
+  assert.deepEqual([0, 15, 16, 31, 32, 47, 48, 143, 144, 500].map(D.levelForXp), [1, 1, 2, 2, 3, 3, 4, 9, 10, 10]);
+  const s = D.fresh();
+  s.xp = 15;
+  assert.deepEqual(D.progress(s), { level: 1, next: 2, needed: 16, toGo: 1, ready: false, supported: true });
+  s.xp = 16;
+  assert.equal(D.progress(s).ready, true);
+  s.level = 2;
+  s.xp = 32;
+  assert.deepEqual(D.progress(s), { level: 2, next: 3, needed: 32, toGo: 0, ready: true, supported: false });
+  s.level = 10;
+  assert.equal(D.progress(s).next, null);
+});
+
+test("level 2 adds 9 Stamina, records the perk and Vanguard choices, and is refused early, in combat or beyond level 2", () => {
+  let s = D.fresh();
+  s.xp = 15;
+  const event = { type: "levelUp", perk: "Lie Detector", ability: "No Dying on My Watch" };
+  assert.throws(() => D.apply(s, event), /16 XP/);
+  s.xp = 16;
+  assert.throws(() => D.apply(D.apply(s, { type: "start" }), event), /combat/);
+  assert.throws(() => D.apply(s, { ...event, perk: " " }), /perk/);
+  assert.throws(() => D.apply(s, { ...event, ability: "Fog of War" }), /Vanguard ability/);
+  s.stam = 30;
+  const up = D.apply(s, event);
+  assert.equal(up.level, 2);
+  assert.equal(up.stam, 39);
+  assert.deepEqual(D.vitals(up), { max: 42, wind: 21, heal: 14, level: 2 });
+  assert.deepEqual(D.vitals({ ...up, kit2: "panther" }), { max: 36, wind: 18, heal: 12, level: 2 });
+  assert.deepEqual(D.vitals({ ...up, kit2: "mountain" }), { max: 39, wind: 19, heal: 13, level: 2 });
+  assert.deepEqual(up.characterChoices.perks, ["Lie Detector"]);
+  assert.ok(up.characterChoices.abilities.includes("Melee Superiority"));
+  assert.ok(up.characterChoices.abilities.includes("No Dying on My Watch"));
+  assert.equal(s.level, 1, "apply does not mutate the previous state");
+  up.xp = 40;
+  assert.throws(() => D.apply(up, event), /up to 2/);
+  // The new maximum is used by healing, Recoveries and the round trip through a backup
+  let r = D.apply(up, { type: "respite" });
+  assert.equal(r.stam, 42);
+  r = D.validate(JSON.parse(JSON.stringify(r)));
+  assert.equal(r.level, 2);
+  assert.equal(r.stam, 42);
+  r.stam = 20;
+  assert.equal(D.apply(r, { type: "recovery" }).stam, 34);
+});
+
+test("Melee Superiority and the chosen 2nd-level ability work only after level 2", () => {
+  let s = start();
+  s.focus = 6;
+  s.mark = "Ogre";
+  assert.throws(() => D.apply(s, { type: "superiority" }), /2nd-level/);
+  assert.equal(D.abilities(s).onme, undefined);
+  const leveled = (ability) => {
+    const base = D.fresh();
+    base.xp = 16;
+    let t = D.apply(base, { type: "levelUp", perk: "Teamwork", ability });
+    t = D.apply(D.apply(t, { type: "start" }), { type: "turn" });
+    t.focus = 6;
+    t.mark = "Ogre";
+    return t;
+  };
+  let t = leveled("Squad! On Me!");
+  t = D.apply(t, { type: "superiority" });
+  assert.equal(t.focus, 4);
+  assert.equal(t.trig, false, "a free triggered action leaves Parry available");
+  t.conds.Dazed = "eot";
+  assert.throws(() => D.apply(t, { type: "superiority" }), /Dazed/);
+  delete t.conds.Dazed;
+  t.focus = 1;
+  assert.throws(() => D.apply(t, { type: "superiority" }), /2 Focus/);
+  assert.throws(() => D.apply(t, { type: "nodying" }), /not chosen/);
+  t.focus = 5;
+  t.surge = 1;
+  t = D.apply(t, { type: "record", id: "onme", options: {} });
+  assert.equal(t.focus, 0);
+  assert.equal(t.surge, 3);
+  assert.equal(t.guide.used.maneuver, true);
+  assert.equal(D.origin("onme", t).label, "Your subclass · Vanguard");
+
+  let n = leveled("No Dying on My Watch");
+  assert.equal(D.abilities(n).onme, undefined);
+  n = D.apply(n, { type: "nodying" });
+  assert.equal(n.focus, 1);
+  assert.equal(n.trig, true);
+  assert.throws(() => D.apply(n, { type: "parry" }), /triggered action/);
+  assert.throws(() => D.apply(n, { type: "nodying" }));
+});
+
+test("level-up through My Hero: headers, Stamina and Learn update, and Undo restores level 1", async (t) => {
+  const s = D.fresh();
+  s.xp = 11;
+  s.vict = 5;
+  const p = await page(t, { [PRACTICE]: JSON.stringify(s) });
+  assert.equal(p.q("#railLevel").textContent, "1");
+  assert.equal(p.q("#levelUp").hidden, true);
+  assert.match(p.q("#levelProgress").textContent, /level 2 at 16 XP \(5 to go\)/);
+  p.click("#respite");
+  p.click("#confirmRespite");
+  assert.equal(p.state().xp, 16);
+  assert.match(p.q("#notice").textContent, /level up in My Hero/);
+  assert.equal(p.q("#levelReady").hidden, false);
+  assert.match(p.q("#railLevelReady").textContent, /level up ready/);
+  p.click('[data-view="hero"]');
+  assert.equal(p.q("#levelUp").hidden, false);
+  p.click("#levelUp");
+  assert.match(p.q("#utilityBody").textContent, /Maximum 33 → 42/);
+  p.click("#confirmLevelUp");
+  assert.match(p.q("#utilityDialog [data-dialog-notice]").textContent, /perk/);
+  assert.equal(p.state().level, 1);
+  p.q("#levelPerk").value = "Spot the Tell";
+  p.q('input[name="levelAbility"][value="Squad! On Me!"]').checked = true;
+  p.click("#confirmLevelUp");
+  const after = p.state();
+  assert.equal(after.level, 2);
+  assert.equal(after.stam, 42);
+  assert.deepEqual(after.characterChoices.perks, ["Spot the Tell"]);
+  assert.equal(p.q("#railLevel").textContent, "2");
+  assert.equal(p.q("#heroLevel").textContent, "2");
+  assert.equal(p.q("#maxStamina").textContent, "42");
+  assert.match(p.q("#tempStamina").textContent, /Winded at 21 · Recovery value 14/);
+  assert.match(p.q("#levelFeatures").textContent, /Spot the Tell.*Melee Superiority.*Squad! On Me!/);
+  assert.equal(p.q("#levelUp").hidden, true);
+  assert.equal(p.q("#levelReady").hidden, true);
+  p.click('[data-view="play"]');
+  p.click("#start");
+  p.click('[data-phase="watch"]');
+  assert.equal(p.q("#superiorityCard").hidden, false);
+  assert.equal(p.q("#oppSuperiority").hidden, false);
+  assert.equal(p.q("#noDyingCard").hidden, true);
+  p.click('[data-phase="turn"]');
+  p.click("#beginTurn");
+  assert.ok(p.q('[data-action="onme"]'), "Squad! On Me! card is shown");
+  p.click('[data-view="learn"]');
+  p.fill("#learnSearch", "Melee Superiority");
+  assert.ok(p.q("#rule-melee-superiority"));
+  p.click("#undo");
+  p.click("#undo");
+  assert.equal(p.state().level, 2, "undoing the encounter keeps the level-up");
+  p.click("#undo");
+  const undone = p.state();
+  assert.equal(undone.level, 1);
+  assert.equal(undone.stam, 33);
+  assert.deepEqual(undone.characterChoices.perks, []);
+  assert.ok(!undone.characterChoices.abilities.includes("Melee Superiority"));
+  assert.equal(p.q("#railLevel").textContent, "1");
+  assert.equal(p.q("#maxStamina").textContent, "33");
+  p.fill("#learnSearch", "Melee Superiority");
+  assert.equal(p.q("#rule-melee-superiority"), null);
 });

@@ -162,6 +162,7 @@
   };
   function render() {
     const k = D.KITS[state.kit2],
+      v = D.vitals(state),
       g = state.guide;
     $("#modeLabel").textContent =
       mode === "practice" ? "Practice" : "Live hero";
@@ -178,33 +179,33 @@
         : "Hero saved in this browser.");
     $("#undo").disabled = !history.length;
     $("#stamina").value = state.stam;
-    $("#maxStamina").textContent = k.max;
+    $("#maxStamina").textContent = v.max;
     $("#healthFill").style.width =
-      (Math.max(0, state.stam) / k.max) * 100 + "%";
+      (Math.max(0, state.stam) / v.max) * 100 + "%";
     $("#healthFill").style.background =
-      state.stam <= k.wind ? "var(--red)" : "var(--green)";
+      state.stam <= v.wind ? "var(--red)" : "var(--green)";
     $("#healthState").textContent =
-      state.stam <= -k.wind
+      state.stam <= -v.wind
         ? "Dead"
         : state.stam <= 0
           ? "Dying"
-          : state.stam <= k.wind
+          : state.stam <= v.wind
             ? "Winded"
             : "Steady";
     $("#tempStamina").textContent = state.temp
       ? state.temp + " temporary Stamina · absorbs damage first"
-      : "Winded at " + k.wind + " · Recovery value " + k.heal;
+      : "Winded at " + v.wind + " · Recovery value " + v.heal;
     $("#focus").value = state.focus;
     $("#surges").value = state.surge;
     $('#railRecoveries').value = state.rec;
-    $('#railRecoveryValue').textContent = 'Each restores '+k.heal+' Stamina · maximum 10';
+    $('#railRecoveryValue').textContent = 'Each restores '+v.heal+' Stamina · maximum 10';
     explainDisabled(
       $('#grantedRecovery'),
       state.rec < 1
         ? "no Recoveries left"
-        : state.stam >= k.max
+        : state.stam >= v.max
           ? "Stamina is already full"
-          : state.stam <= -k.wind
+          : state.stam <= -v.wind
             ? "your hero is dead"
             : "",
     );
@@ -268,18 +269,18 @@
           : "Check your resources, recover, or start an encounter.";
     $("#victories").textContent = state.vict;
     $("#recoveries").textContent = state.rec;
-    $("#recoveryValue").textContent = k.heal;
+    $("#recoveryValue").textContent = v.heal;
     explainDisabled($("#start"), state.inCombat ? "already in an encounter" : "");
-    $("#recover").textContent = "Spend a Recovery · +" + k.heal;
+    $("#recover").textContent = "Spend a Recovery · +" + v.heal;
     explainDisabled(
       $("#recover"),
       state.inCombat
         ? "end the encounter first"
         : state.rec < 1
           ? "no Recoveries left — complete a respite"
-          : state.stam >= k.max
+          : state.stam >= v.max
             ? "Stamina is already full"
-            : state.stam <= -k.wind
+            : state.stam <= -v.wind
               ? "your hero is dead"
               : "",
     );
@@ -288,7 +289,7 @@
       $("#respite"),
       state.inCombat
         ? "end the encounter first"
-        : state.stam <= -k.wind
+        : state.stam <= -v.wind
           ? "your hero is dead"
           : "",
     );
@@ -364,7 +365,7 @@
       state.trig ||
       !!state.conds.Dazed ||
       !!state.conds.Slowed ||
-      state.stam <= -k.wind;
+      state.stam <= -v.wind;
     $("#markHitStatus").textContent = state.mUsed
       ? "Already gained this round."
       : !state.mark
@@ -382,6 +383,38 @@
           : "Uses your one triggered action for the round.";
     $("#freeStrikeNumbers").textContent =
       "Your melee free strike: 2d10 +2; damage " + k.free.join(" / ") + ".";
+    const superiority = D.hasAbility(state, "Melee Superiority"),
+      noDying = D.hasAbility(state, "No Dying on My Watch");
+    $("#superiorityCard").hidden = !superiority;
+    $("#oppSuperiority").hidden = !superiority;
+    explainDisabled(
+      $("#superiority"),
+      !state.inCombat
+        ? "begin an encounter first"
+        : !state.mark
+          ? "mark a creature first"
+          : state.conds.Dazed
+            ? "Dazed: no free triggered actions"
+            : state.focus < 2
+              ? "needs 2 Focus"
+              : "",
+    );
+    $("#noDyingCard").hidden = !noDying;
+    explainDisabled(
+      $("#noDying"),
+      !state.inCombat
+        ? "begin an encounter first"
+        : state.trig
+          ? "triggered action already used this round"
+          : state.conds.Dazed
+            ? "Dazed: triggered actions are unavailable"
+            : state.stam <= -v.wind
+              ? "your hero is dead"
+              : state.focus < 5
+                ? "needs 5 Focus"
+                : "",
+    );
+    renderLevel(v);
     $("#journal").replaceChildren();
     for (const entry of g.log) {
       const li = document.createElement("li");
@@ -394,7 +427,8 @@
     $("#kitName").textContent = k.name + " + Sniper";
     $("#kitSummary").textContent =
       "Stamina " +
-      k.max +
+      v.max +
+      " (level " + v.level + ")" +
       " · Stability " +
       k.stability +
       " · Speed 6 · Disengage shift 2." +
@@ -433,6 +467,98 @@
       .join("");
     renderCampaign();
     learning?.refresh();
+  }
+  function renderLevel(v) {
+    const p = D.progress(state),
+      canLevel = p.ready && p.supported,
+      floor = D.XP_LEVELS[p.level - 1];
+    $("#railLevel").textContent = p.level;
+    $("#heroLevel").textContent = p.level;
+    $("#railLevelReady").textContent = canLevel ? " · level up ready" : "";
+    $("#levelReady").hidden = !canLevel;
+    $("#levelReadyText").textContent = canLevel
+      ? "You have " + state.xp + " XP. Choose your level " + p.next + " features in My Hero."
+      : "";
+    $("#levelTitle").textContent = "Level " + p.level;
+    $("#levelProgress").textContent = !p.next
+      ? state.xp + " XP · the highest level."
+      : p.ready
+        ? state.xp + " XP · enough for level " + p.next + " (" + p.needed + " XP)."
+        : state.xp + " XP · level " + p.next + " at " + p.needed + " XP (" + p.toGo + " to go).";
+    $("#xpFill").style.width =
+      (p.next ? Math.min(1, Math.max(0, (state.xp - floor) / (p.needed - floor))) : 1) * 100 + "%";
+    $("#levelUp").hidden = !canLevel;
+    $("#levelUp").firstChild.textContent = "Level up to " + p.next + " →";
+    explainDisabled($("#levelUp"), state.inCombat ? "end the encounter first" : "");
+    $("#levelNote").textContent =
+      p.ready && !p.supported
+        ? "Level " + p.next + " isn’t built into this companion yet. Record its features with your Director; Stamina and actions here stay at level " + p.level + "."
+        : "Maximum Stamina " + v.max + " · winded " + v.wind + " · Recovery value " + v.heal + ".";
+    const c = state.characterChoices,
+      features = [];
+    if (p.level >= 2) {
+      features.push("Level 2 · Perk: " + (c.perks.join(", ") || "not recorded"));
+      if (c.abilities.includes("Melee Superiority"))
+        features.push("Level 2 · Melee Superiority (Vanguard feature)");
+      for (const name of Object.keys(D.LEVEL2_ABILITIES))
+        if (c.abilities.includes(name)) features.push("Level 2 · " + name + " (Vanguard ability)");
+    }
+    $("#levelFeatures").innerHTML = features.map((f) => "<li>" + escapeText(f) + "</li>").join("");
+  }
+  function levelUpDialog() {
+    const now = D.vitals(state),
+      after = D.vitals({ ...state, level: 2 });
+    utility(
+      "Level up to 2",
+      detail(
+        "You have " + state.xp + " XP; level 2 needs 16. You gain the level during the respite in which you reach it. Source: Heroes, Tactician (condensed).",
+      ) +
+        "<h3>Stamina</h3>" +
+        detail(
+          "Maximum " + now.max + " → " + after.max + " (+" + D.TACTICIAN.perLevel + " per Tactician level). Winded " + now.wind + " → " + after.wind + ". Recovery value " + now.heal + " → " + after.heal + ". Your current Stamina also rises by " + (after.max - now.max) + ".",
+        ) +
+        "<h3>Melee Superiority (Vanguard feature)</h3>" +
+        detail(
+          "Your opportunity attacks drop the target’s speed to 0 until the end of the current turn. Mark benefit: when your Mark tries to move or shift within reach of your melee free strike, spend 2 Focus for a melee free strike against it (free triggered action).",
+        ) +
+        '<label for="levelPerk">Perk: exploration, interpersonal or intrigue</label><select id="levelPerk"><option value="">Choose a perk…</option>' +
+        Object.entries(D.PERKS)
+          .map(
+            ([group, names]) =>
+              '<optgroup label="' + group + '">' +
+              names.map((n) => "<option>" + escapeText(n) + "</option>").join("") +
+              "</optgroup>",
+          )
+          .join("") +
+        '</select><p class="small muted">Read the perk in Heroes, Chapter 7: Perks, before choosing.</p>' +
+        '<fieldset class="level-choice"><legend>2nd-level Vanguard ability</legend>' +
+        Object.entries(D.LEVEL2_ABILITIES)
+          .map(
+            ([name, text]) =>
+              '<label class="checkbox"><input type="radio" name="levelAbility" value="' +
+              escapeText(name) +
+              '"><span><b>' +
+              escapeText(name) +
+              "</b><br>" +
+              escapeText(text) +
+              "</span></label>",
+          )
+          .join("") +
+        "</fieldset>" +
+        '<button id="confirmLevelUp" class="primary-button">Become level 2</button><p class="small muted">Undo reverses the whole level-up.</p>',
+    );
+    $("#confirmLevelUp").onclick = () => {
+      if (
+        commit({
+          type: "levelUp",
+          perk: $("#levelPerk").value,
+          ability: $('input[name="levelAbility"]:checked')?.value,
+        })
+      ) {
+        $("#utilityDialog").close();
+        notice("Level 2 recorded. Undo is available.");
+      }
+    };
   }
   function renderCampaign() {
     $('#savedChoices').textContent = 'Skills: '+state.characterChoices.skills.join(', ')+'. Languages: '+state.characterChoices.languages.join(', ')+'. Selected class abilities: '+state.characterChoices.abilities.join(', ')+'.';
@@ -728,14 +854,44 @@
       if (commit(event)) notice(state.guide.log[0]);
     };
   $('#grantedRecovery').onclick = () => {
-    utility('Spend a Recovery granted by an ability', detail('Use this when an ally’s ability or another effect lets you spend one of your Recoveries. This spends 1 Recovery and restores up to '+D.KITS[state.kit2].heal+' Stamina, without using your maneuver. It does not grant permission on its own.') + '<button id="confirmGrantedRecovery" class="primary-button">Spend 1 Recovery and heal</button>');
+    utility('Spend a Recovery granted by an ability', detail('Use this when an ally’s ability or another effect lets you spend one of your Recoveries. This spends 1 Recovery and restores up to '+D.vitals(state).heal+' Stamina, without using your maneuver. It does not grant permission on its own.') + '<button id="confirmGrantedRecovery" class="primary-button">Spend 1 Recovery and heal</button>');
     $('#confirmGrantedRecovery').onclick = () => {if(commit({type:'grantedRecovery'}))$('#utilityDialog').close();};
   };
   $('#respite').onclick = () => {
     utility('Complete a respite', detail('Confirm that your hero has completed 24 uninterrupted hours of rest. This restores all Stamina and Recoveries and converts your '+state.vict+' Victories to XP. Ending a fight alone is not a respite. Resolve your respite activity and any lasting effects with the Director.') + '<button id="confirmRespite" class="primary-button">Record completed respite</button>');
-    $('#confirmRespite').onclick = () => { if(commit({type:'respite'})){ $('#utilityDialog').close(); notice('Respite recorded. Change kits in My Hero if needed.'); } };
+    $('#confirmRespite').onclick = () => { if(commit({type:'respite'})){ $('#utilityDialog').close(); const p=D.progress(state); notice(p.ready&&p.supported?'Respite recorded. You have '+state.xp+' XP: level up in My Hero.':'Respite recorded. Change kits in My Hero if needed.'); } };
   };
   $("#endTurn").onclick = endTurn;
+  $("#levelUp").onclick = levelUpDialog;
+  $("#superiority").onclick = () => {
+    utility(
+      "Melee Superiority · Your subclass",
+      detail(
+        "Mark benefit: " + state.mark + " tries to move or shift within distance of your melee free strike. Spend 2 Focus to make a melee free strike against it. It is a free triggered action, so Parry stays available.",
+      ) +
+        detail("Melee free strike: 2d10 +2; damage " + D.KITS[state.kit2].free.join(" / ") + ". If it is the first damage to your Mark this round, also record the +1 Focus.") +
+        '<button id="confirmSuperiority" class="primary-button">Confirm · spend 2 Focus</button>',
+    );
+    $("#confirmSuperiority").onclick = () => {
+      if (commit({ type: "superiority" })) $("#utilityDialog").close();
+    };
+  };
+  $("#noDying").onclick = () => {
+    utility(
+      "No Dying on My Watch · Your subclass",
+      detail("Trigger: an enemy within ranged 5 deals damage to an ally. Triggered action, 5 Focus.") +
+        detail(
+          "Move up to your speed toward the ally, ending adjacent to them (or as near as you can). The ally can spend a Recovery and gains 5 temporary Stamina for each enemy you came adjacent to during the move. Check opportunity attacks; this is not a shift.",
+        ) +
+        detail(
+          "Then roll 2d10 + 2 Might against the enemy (with an edge if it is your Mark). ≤11: frightened of the ally (save ends) if its Reason is below 0. 12–16: if below 1. 17+: if below 2.",
+        ) +
+        '<button id="confirmNoDying" class="primary-button">Confirm · use triggered action, spend 5 Focus</button>',
+    );
+    $("#confirmNoDying").onclick = () => {
+      if (commit({ type: "nodying" })) $("#utilityDialog").close();
+    };
+  };
 
   $("#conditionOpen").onclick = conditionDialog;
   $("#switchMode").onclick = switchMode;

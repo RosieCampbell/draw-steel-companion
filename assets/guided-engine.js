@@ -4,27 +4,68 @@
 })(typeof window !== "undefined" ? window : this, function () {
   "use strict";
   const clone = (x) => JSON.parse(JSON.stringify(x));
+  // Kit Stamina bonuses apply once in the first echelon (levels 1–3).
+  // Max Stamina, winded and Recovery value come from vitals(), not from here.
   const KITS = {
     shining: {
       name: "Shining Armor",
-      max: 33,
-      wind: 16,
-      heal: 11,
+      bonus: 12,
       stability: 1,
       free: [6, 9, 11],
       mind: [8, 10, 14],
     },
-    panther: {name:"Panther", max:27, wind:13, heal:9, stability:1, free:[5,8,14], mind:[7,9,17]},
+    panther: {name:"Panther", bonus:6, stability:1, free:[5,8,14], mind:[7,9,17]},
     mountain: {
       name: "Mountain",
-      max: 30,
-      wind: 15,
-      heal: 10,
+      bonus: 9,
       stability: 2,
       free: [5, 8, 14],
       mind: [7, 9, 17],
     },
   };
+  // Heroes, Tactician Basics: 21 Stamina at 1st level, +9 per level after.
+  const TACTICIAN = { stamina: 21, perLevel: 9, recoveries: 10 };
+  // Heroes, Heroic Advancement table: total XP needed for levels 1–10.
+  const XP_LEVELS = [0, 16, 32, 48, 64, 80, 96, 112, 128, 144];
+  // Level-ups the companion can record with their features.
+  const MAX_SUPPORTED_LEVEL = 2;
+  // Heroes, Tactician 2nd-level Vanguard ability (choose one). Condensed.
+  const LEVEL2_ABILITIES = {
+    "No Dying on My Watch": "Triggered · 5 Focus · ranged 5 · one enemy who just damaged an ally. Move up to your speed toward that ally. They can spend a Recovery and gain 5 temporary Stamina per enemy you came adjacent to. Then a Might power roll: the target is frightened of that ally (save ends) if its Reason is below 0 / 1 / 2 by tier.",
+    "Squad! On Me!": "Maneuver · 5 Focus · 1 burst · you and each ally in it. Until the start of your next turn each target adds your Might (2) to stability, and each target gains 2 surges.",
+  };
+  // Heroes, Perks: the exploration, interpersonal and intrigue lists.
+  const PERKS = {
+    Exploration: ["Brawny", "Camouflage Hunter", "Danger Sense", "Friend Catapult", "I’ve Got You!", "Monster Whisperer", "Put Your Back Into It!", "Team Leader", "Teamwork", "Wood Wise"],
+    Interpersonal: ["Charming Liar", "Dazzler", "Engrossing Monologue", "Harmonizer", "Lie Detector", "Open Book", "Pardon My Friend", "Power Player", "So Tell Me …", "Spot the Tell"],
+    Intrigue: ["Criminal Contacts", "Forgettable Face", "Gum Up the Works", "Lucky Dog", "Master of Disguise", "Slipped Lead"],
+  };
+  function vitals(s) {
+    const level = s.level || 1,
+      max = TACTICIAN.stamina + TACTICIAN.perLevel * (level - 1) + KITS[s.kit2].bonus;
+    return { max, wind: Math.floor(max / 2), heal: Math.floor(max / 3), level };
+  }
+  function levelForXp(xp) {
+    let level = 1;
+    while (level < XP_LEVELS.length && xp >= XP_LEVELS[level]) level++;
+    return level;
+  }
+  function progress(s) {
+    const level = s.level || 1,
+      next = level < XP_LEVELS.length ? level + 1 : null,
+      needed = next ? XP_LEVELS[next - 1] : null;
+    return {
+      level,
+      next,
+      needed,
+      toGo: next ? Math.max(0, needed - s.xp) : 0,
+      ready: Boolean(next && s.xp >= needed),
+      supported: Boolean(next && next <= MAX_SUPPORTED_LEVEL),
+    };
+  }
+  function hasAbility(s, name) {
+    return (s.level || 1) >= 2 && s.characterChoices.abilities.includes(name);
+  }
   const CONDITIONS = {
     Bleeding:
       "After a main or triggered action, or a Might/Agility roll, lose 1d6 + your level Stamina. Record it as direct loss, not damage.",
@@ -125,8 +166,9 @@
       wealth: 1,
       renown: 1,
       xp: 0,
+      level: 1,
       projectPoints: 195,
-      characterChoices: {skills:['Strategy','Society','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Squad! Forward!','Mind Game'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
+      characterChoices: {perks:[],skills:['Strategy','Society','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Squad! Forward!','Mind Game'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
       conds: {},
       projects: [],
       items: [],
@@ -185,7 +227,8 @@
     }
     const choices=s.characterChoices;
     if(!choices || typeof choices!=='object' || Array.isArray(choices))throw Error('Invalid character choices.');
-    for(const key of ['skills','languages','abilities']) if(!Array.isArray(choices[key])||choices[key].length>100||choices[key].some(v=>typeof v!=='string'||v.length>200))throw Error('Invalid character choices.');
+    if(choices.perks===undefined)choices.perks=[];
+    for(const key of ['perks','skills','languages','abilities']) if(!Array.isArray(choices[key])||choices[key].length>100||choices[key].some(v=>typeof v!=='string'||v.length>200))throw Error('Invalid character choices.');
     for(const key of ['ancestry','career','subclass'])if(typeof choices[key]!=='string'||choices[key].length>200)throw Error('Invalid character choices.');
     // December 2026: Aravinthaya switched doctrine from Mastermind to Vanguard.
     // The doctrine's lore skill (Timescape) became Gamble; Overwatch became Parry.
@@ -196,6 +239,8 @@
       choices.abilities=choices.abilities.map(v=>v==='Overwatch'?'Parry':v);
     }
     if (!Object.hasOwn(KITS, s.kit2)) throw Error("Unknown kit.");
+    // Saves made before levels were tracked have no level: they are level 1.
+    if (s.level < 1 || s.level > XP_LEVELS.length) throw Error("Invalid level.");
     if (
       !s.conds ||
       Array.isArray(s.conds) ||
@@ -269,9 +314,9 @@
     return normalize(s);
   }
   function normalize(s) {
-    const k = KITS[s.kit2];
+    const k = vitals(s);
     s.stam = Math.max(-k.wind, Math.min(k.max, s.stam));
-    s.rec = Math.max(0, Math.min(10, s.rec));
+    s.rec = Math.max(0, Math.min(TACTICIAN.recoveries, s.rec));
     for (const key of [
       "temp",
       "focus",
@@ -294,8 +339,9 @@
     s.guide.log = s.guide.log.slice(0, 30);
   }
   function abilities(s) {
-    const k = KITS[s.kit2];
-    return {
+    const k = KITS[s.kit2],
+      v = vitals(s);
+    const list = {
       mark: {
         name: "Mark a foe",
         type: "maneuver",
@@ -408,7 +454,7 @@
         cost: 0,
         range: "You",
         intent: "protect",
-        blurb: "Spend a Recovery to regain " + k.heal + " Stamina.",
+        blurb: "Spend a Recovery to regain " + v.heal + " Stamina.",
         detail:
           "Costs one of your own Recoveries. You cannot Catch Breath while dying in combat.",
       },
@@ -433,13 +479,25 @@
           "Ask the Director whether your idea needs a roll and which action it uses. Learn explains Charge, Grab, Aid Attack, Heal and other general actions. This card does not spend an action automatically.",
       },
     };
+    if (hasAbility(s, "Squad! On Me!"))
+      list.onme = {
+        name: "Squad! On Me!",
+        type: "maneuver",
+        cost: 5,
+        range: "1 burst",
+        intent: "help",
+        blurb: "Pull your squad together: steadier footing and 2 surges each.",
+        detail:
+          "You and each ally within 1 square. Until the start of your next turn, each of you adds your Might (2) to stability, and each of you gains 2 surges. Recording adds your 2 surges; allies track their own.",
+      };
+    return list;
   }
   function whyUnavailable(s, id) {
     const a = abilities(s)[id];
     if (!a) return "Unknown action.";
     if (!s.inCombat || s.guide.phase !== "turn")
       return "Begin your turn first.";
-    if (s.stam <= -KITS[s.kit2].wind)
+    if (s.stam <= -vitals(s).wind)
       return "This hero is dead; check with the Director.";
     if (s.guide.used[a.type])
       return "Your " + a.type + " action is already used.";
@@ -453,7 +511,7 @@
       return "Needs " + a.cost + " Focus; you have " + s.focus + ".";
     if (
       id === "recover" &&
-      (s.stam <= 0 || s.rec <= 0 || s.stam >= KITS[s.kit2].max)
+      (s.stam <= 0 || s.rec <= 0 || s.stam >= vitals(s).max)
     )
       return "You need a Recovery, missing Stamina, and must not be dying.";
     if (
@@ -573,7 +631,7 @@
   function apply(state, event) {
     const s = clone(state),
       g = s.guide,
-      k = KITS[s.kit2];
+      k = vitals(s);
     switch (event.type) {
       case "start":
         if (s.inCombat) throw Error("Combat is already running.");
@@ -657,6 +715,10 @@
         if (id === "recover") {
           s.rec--;
           s.stam += k.heal;
+        }
+        if (id === "onme") {
+          s.surge += 2;
+          log(s, "Squad! On Me!: +2 surges for me. Each ally within 1 square gains 2 surges and +2 stability until the start of my next turn.");
         }
         if (result) {
           s.surge -= o.surges;
@@ -742,6 +804,58 @@
             : "Parry: shift 1; the target takes half the damage if it is you or you end next to them.",
         );
         break;
+      case "superiority":
+        // Melee Superiority's Mark benefit: a free triggered action, so it
+        // does not use the once-per-round triggered action (s.trig).
+        if (!hasAbility(s, "Melee Superiority"))
+          throw Error("Melee Superiority is a 2nd-level Vanguard feature.");
+        if (!s.inCombat || !s.mark || s.focus < 2 || s.conds.Dazed)
+          throw Error("Needs your Mark, 2 Focus and no Dazed condition.");
+        s.focus -= 2;
+        log(
+          s,
+          "Melee Superiority: spent 2 Focus for a melee free strike against " +
+            s.mark +
+            " as it tried to move or shift within reach.",
+        );
+        break;
+      case "nodying":
+        if (!hasAbility(s, "No Dying on My Watch"))
+          throw Error("No Dying on My Watch was not chosen at 2nd level.");
+        if (!s.inCombat || s.trig || s.conds.Dazed || s.stam <= -k.wind)
+          throw Error("Your triggered action is unavailable.");
+        if (s.focus < 5) throw Error("Needs 5 Focus.");
+        s.trig = true;
+        s.focus -= 5;
+        log(
+          s,
+          "No Dying on My Watch (5 Focus): moved toward the ally, who can spend a Recovery and gains 5 temporary Stamina per enemy I came adjacent to. Might roll: frightened of that ally if Reason is below 0 / 1 / 2.",
+        );
+        break;
+      case "levelUp": {
+        const p = progress(s),
+          perk = typeof event.perk === "string" ? event.perk.trim() : "";
+        if (s.inCombat) throw Error("Level up during a respite, outside combat.");
+        if (!p.ready)
+          throw Error("Level " + p.next + " needs " + p.needed + " XP; you have " + s.xp + ".");
+        if (!p.supported)
+          throw Error("This companion can record levels up to " + MAX_SUPPORTED_LEVEL + " so far.");
+        if (!perk || perk.length > 200) throw Error("Choose a perk.");
+        if (!Object.hasOwn(LEVEL2_ABILITIES, event.ability))
+          throw Error("Choose a 2nd-level Vanguard ability.");
+        const before = k.max;
+        s.level = 2;
+        s.stam += vitals(s).max - before;
+        s.characterChoices.perks.push(perk);
+        for (const name of ["Melee Superiority", event.ability])
+          if (!s.characterChoices.abilities.includes(name))
+            s.characterChoices.abilities.push(name);
+        log(
+          s,
+          "Reached level 2: +" + TACTICIAN.perLevel + " Stamina, perk " + perk + ", Melee Superiority and " + event.ability + ".",
+        );
+        break;
+      }
       case "perk":
         if (!s.inCombat || !s.mark || s.focus < 1 || s.conds.Dazed)
           throw Error("Needs a Mark, 1 Focus and a free triggered action.");
@@ -774,7 +888,7 @@
         s.xp += s.vict;
         s.vict = 0;
         s.stam = k.max;
-        s.rec = 10;
+        s.rec = TACTICIAN.recoveries;
         log(s, "Completed a 24-hour respite: Stamina and Recoveries restored; Victories converted to XP. Kits can now be changed.");
         break;
       case "grantedRecovery":
@@ -817,7 +931,7 @@
         );
         break;
       case "set": {
-        const limits={stam:[-k.wind,k.max],temp:[0,1000000],focus:[0,1000000],surge:[0,1000000],rec:[0,10],tok:[0,1000000],vict:[0,1000000],wealth:[0,1000000],renown:[0,1000000],xp:[0,1000000],projectPoints:[0,1000000]};
+        const limits={stam:[-k.wind,k.max],temp:[0,1000000],focus:[0,1000000],surge:[0,1000000],rec:[0,TACTICIAN.recoveries],tok:[0,1000000],vict:[0,1000000],wealth:[0,1000000],renown:[0,1000000],xp:[0,1000000],projectPoints:[0,1000000]};
         const limit=limits[event.key];
         if(!limit||!Number.isSafeInteger(event.value)||event.value<limit[0]||event.value>limit[1])throw Error('Enter a whole number between '+(limit?limit.join(' and '):'the allowed limits')+'.');
         s[event.key]=event.value;log(s,'Set '+event.key+' to '+event.value+'.');break;
@@ -873,6 +987,7 @@
     if(['advance','disengage','recover','defend','creative','freestrike'].includes(id))return {scope:'everyone',label:'Everyone',detail:'A general action. Your stats and kit may change its numbers.'};
     if(id==='patient')return {scope:'hero',label:'Your kit · Sniper',detail:'A signature ability from Sniper. It is not a basic action every hero gets.'};
     if(id==='melee')return {scope:'hero',label:'Your kit · '+KITS[s.kit2].name,detail:'A signature ability from your selected melee kit.'};
+    if(id==='onme')return {scope:'hero',label:'Your subclass · Vanguard',detail:'Your 2nd-level Vanguard heroic ability.'};
     return {scope:'hero',label:'Your class · Tactician',detail:'A Tactician feature or ability selected for Aravinthaya.'};
   }
   function breakdown(s,id,ranged=false){
@@ -894,6 +1009,15 @@
     rollResult,
     KITS,
     CONDITIONS,
+    vitals,
+    levelForXp,
+    progress,
+    hasAbility,
+    XP_LEVELS,
+    TACTICIAN,
+    MAX_SUPPORTED_LEVEL,
+    LEVEL2_ABILITIES,
+    PERKS,
     PARTY,
   };
 });
