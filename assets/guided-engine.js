@@ -501,8 +501,11 @@
   }
   function log(s, text) {
     const d = new Date(),
-      time = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
-    s.guide.log.unshift(time + " · " + text);
+      pad = (n) => String(n).padStart(2, "0"),
+      stamp =
+        d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+        " " + d.getHours() + ":" + pad(d.getMinutes());
+    s.guide.log.unshift(stamp + " · " + text);
     s.guide.log = s.guide.log.slice(0, 30);
   }
   function abilities(s) {

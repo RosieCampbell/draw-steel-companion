@@ -617,12 +617,23 @@
     $("#journal").replaceChildren();
     for (const entry of g.log) {
       const li = document.createElement("li");
-      const m = entry.match(/^(\d{1,2}:\d{2}) · ([\s\S]*)$/);
+      const m = entry.match(/^(?:(\d{4})-(\d{2})-(\d{2}) )?(\d{1,2}:\d{2}) · ([\s\S]*)$/);
       if (m) {
+        const now = new Date(),
+          sameDay =
+            !m[1] ||
+            (+m[1] === now.getFullYear() &&
+              +m[2] === now.getMonth() + 1 &&
+              +m[3] === now.getDate());
         const t = document.createElement("span");
         t.className = "log-time";
-        t.textContent = m[1];
-        li.append(t, m[2]);
+        t.textContent = sameDay
+          ? m[4]
+          : new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, {
+              day: "numeric",
+              month: "short",
+            }) + " " + m[4];
+        li.append(t, m[5]);
       } else li.textContent = entry;
       $("#journal").append(li);
     }
@@ -1166,7 +1177,7 @@
   };
   for (const [id, event] of Object.entries(clickEvents))
     $("#" + id).onclick = () => {
-      if (commit(event)) notice(state.guide.log[0].replace(/^\d{1,2}:\d{2} · /, ""));
+      if (commit(event)) notice(state.guide.log[0].replace(/^(?:\d{4}-\d{2}-\d{2} )?\d{1,2}:\d{2} · /, ""));
     };
   $('#grantedRecovery').onclick = () => {
     utility('Spend a Recovery granted by an ability', detail('Doesn’t use your maneuver.') + '<button id="confirmGrantedRecovery" class="primary-button">Spend 1 Recovery · +'+D.vitals(state).heal+' Stamina</button>');

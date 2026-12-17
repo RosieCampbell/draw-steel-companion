@@ -1373,9 +1373,21 @@ test("the action journal stays visible during combat", async (t) => {
 
 test("journal entries carry a timestamp, shown dimmed and stripped from notices", async (t) => {
   const s = D.apply(D.fresh(), { type: "start" });
-  assert.match(s.guide.log[0], /^\d{1,2}:\d{2} · /);
+  assert.match(s.guide.log[0], /^\d{4}-\d{2}-\d{2} \d{1,2}:\d{2} · /);
   const p = await page(t);
   p.click("#start");
   assert.match(p.q("#journal .log-time").textContent, /^\d{1,2}:\d{2}$/);
   assert.doesNotMatch(p.q("#journal li").textContent.slice(p.q("#journal .log-time").textContent.length), /^\d{1,2}:\d{2} · /);
+});
+
+test("journal shows the date on entries from another day, time only today", async (t) => {
+  const old = D.fresh();
+  old.guide.log.unshift("2026-01-05 9:30 \u00b7 An old deed.");
+  const p = await page(t, { [PRACTICE]: JSON.stringify(old) });
+  p.click("#start");
+  const times = [...p.d.querySelectorAll("#journal .log-time")].map((e) => e.textContent);
+  // Today's entry: bare time, no date
+  assert.match(times[0], /^\d{1,2}:\d{2}$/);
+  // The older save's entry renders with its date
+  assert.ok(times.some((x) => x.includes("Jan") && x.includes("9:30")), "dated entry shown: " + times.join(", "));
 });
