@@ -268,7 +268,7 @@
         li("An ally uses a heroic ability:", "within 10 squares, first time each round: +1"),
       ], "Focus"),
       sec("triggered", "Triggered and free", "", [
-        li("Parry:", "a creature damages you or an ally within 2 squares. Shift 1; if the target is you, or you end next to them, they take half damage. Uses your triggered action."),
+        li("Parry:", "an enemy damages you or an ally within 2 squares of you. Shift 1 square; whoever was hit takes only half the damage if that was you or you end the shift next to them. 1 Focus: reach " + (1 + D.characteristics(state).Reason) + ", shift up to " + D.characteristics(state).Reason + ". Uses your triggered action."),
         li("Opportunity attack:", "an adjacent enemy moves away without shifting. Melee free strike, " + D.damage(state, "freestrike").join(" / ") + " damage. Free."),
         ...triggers,
       ], "Triggered"),
@@ -1302,14 +1302,17 @@
     utility(
       "Parry · Your subclass",
       detail(
-        "Trigger: a creature deals damage to you or an ally within melee 2. Shift 1 square. If the target is you, or you end the shift next to them, they take half the damage, and any potency on it drops by 1.",
+        "When: an enemy has just damaged you, or damaged an ally within 2 squares of you.",
       ) +
         detail(
-          "If you are the target, enter only the halved damage on your Stamina.",
+          "What happens: you shift 1 square. Whoever was hit takes only half the damage — if that was you, or if you end the shift next to the hit ally. Any potency rider on the hit (like “R<1: weakened”) also drops by 1, which can turn it off.",
+        ) +
+        detail(
+          "Recording: if you were hit, enter only the halved damage on your Stamina. A parried ally adjusts their own total.",
         ) +
         '<label class="checkbox"><input id="parryFocus" type="checkbox"' +
         (state.focus < 1 ? " disabled" : "") +
-        ">Spend 1 Focus: reach melee " + (1 + D.characteristics(state).Reason) + " and shift up to " + D.characteristics(state).Reason + " squares.</label>" +
+        ">Spend 1 Focus: protect anyone within " + (1 + D.characteristics(state).Reason) + " squares and shift up to " + D.characteristics(state).Reason + " squares to reach them.</label>" +
         '<button id="confirmParry" class="primary-button">Confirm · use triggered action</button>',
     );
     $("#confirmParry").onclick = () => {
