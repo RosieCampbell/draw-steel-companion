@@ -758,6 +758,11 @@
       row("Class and doctrine features", features) +
       row("Perks", ch.perks) +
       row("Titles", ch.titles) +
+      row("Culture", [
+        ch.culture.environment + " environment (Flirt)",
+        ch.culture.organization + " organization (Navigate)",
+        ch.culture.upbringing + " upbringing (Strategy)",
+      ]) +
       skillRows() +
       row("Languages", ch.languages);
   }

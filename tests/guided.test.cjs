@@ -1020,7 +1020,8 @@ test("My Hero groups chosen heroic abilities apart from class features, kit abil
   assert.equal(rows[4], "Titles: Monster Bane: Beast Bane");
   const groups = [...p.q("#savedChoices .skill-groups").querySelectorAll("div")].map((d) => d.querySelector("dt").textContent + ": " + d.querySelector("dd").textContent);
   assert.deepEqual(groups, ["Exploration: Navigate, Gymnastics", "Interpersonal: Gamble, Lead, Flirt", "Intrigue: Alertness", "Lore: Strategy, Timescape, Rumors"]);
-  assert.match(rows[6], /^Languages: Axiomatic/);
+  assert.equal(rows[5], "Culture: Nomadic environment (Flirt), Communal organization (Navigate), Academic upbringing (Strategy)");
+  assert.match(rows[7], /^Languages: Axiomatic/);
 });
 
 test("This Is What We Planned For replaces Mind Game: a 5-Focus maneuver for two allies, and old saves migrate", () => {
@@ -1390,4 +1391,14 @@ test("journal shows the date on entries from another day, time only today", asyn
   assert.match(times[0], /^\d{1,2}:\d{2}$/);
   // The older save's entry renders with its date
   assert.ok(times.some((x) => x.includes("Jan") && x.includes("9:30")), "dated entry shown: " + times.join(", "));
+});
+
+test("culture is recorded, migrated into old saves, and shown in character choices", async (t) => {
+  assert.deepEqual(D.fresh().characterChoices.culture, { environment: "Nomadic", organization: "Communal", upbringing: "Academic" });
+  const old = D.fresh();
+  delete old.characterChoices.culture;
+  assert.deepEqual(D.validate(old).characterChoices.culture, { environment: "Nomadic", organization: "Communal", upbringing: "Academic" });
+  const p = await page(t);
+  p.click('[data-view="hero"]');
+  assert.match(p.q("#savedChoices").textContent, /Culture:.*Nomadic environment \(Flirt\), Communal organization \(Navigate\), Academic upbringing \(Strategy\)/);
 });

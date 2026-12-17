@@ -313,7 +313,7 @@
       level: 1,
       command: 0,
       projectPoints: 195,
-      characterChoices: {perks:['Expert Sage'],titles:['Monster Bane: Beast Bane'],advances:[],skills:['Strategy','Timescape','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','This Is What We Planned For'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard'},
+      characterChoices: {perks:['Expert Sage'],titles:['Monster Bane: Beast Bane'],advances:[],skills:['Strategy','Timescape','Gamble','Rumors','Lead','Flirt','Navigate','Gymnastics','Alertness'],languages:['Axiomatic','Caelian','Zaliac'],abilities:['Mark','Strike Now!','Parry','Battle Cry','This Is What We Planned For'],ancestry:'Memonek',career:'Sage',subclass:'Vanguard',culture:{environment:'Nomadic',organization:'Communal',upbringing:'Academic'}},
       conds: {},
       projects: [],
       items: [],
@@ -383,6 +383,9 @@
     if(!Array.isArray(s.lasting)||s.lasting.length>20||s.lasting.some(v=>typeof v!=='string'||v.length>200))throw Error('Invalid lasting effects.');
     for(const key of ['perks','titles','skills','languages','abilities']) if(!Array.isArray(choices[key])||choices[key].length>100||choices[key].some(v=>typeof v!=='string'||v.length>200))throw Error('Invalid character choices.');
     for(const key of ['ancestry','career','subclass'])if(typeof choices[key]!=='string'||choices[key].length>200)throw Error('Invalid character choices.');
+    // December 2026: culture recorded from the original character sheet.
+    if(!choices.culture||typeof choices.culture!=='object'||Array.isArray(choices.culture))choices.culture={environment:'Nomadic',organization:'Communal',upbringing:'Academic'};
+    for(const key of ['environment','organization','upbringing'])if(typeof choices.culture[key]!=='string'||choices.culture[key].length>200)throw Error('Invalid character choices.');
     // December 2026: Aravinthaya switched doctrine from Mastermind to Vanguard.
     // Vanguard's interpersonal skill is Gamble. Aravinthaya kept Timescape and
     // dropped Society (a Sage career skill) to make room; Overwatch became Parry.
