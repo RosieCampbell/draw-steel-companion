@@ -1363,3 +1363,10 @@ test("cheat sheet: folded sections and the column width are remembered, outside 
   assert.equal(again.q(".layout").style.getPropertyValue("--side-width"), Math.min(500, Math.max(280, Math.min(720, again.w.innerWidth - 760))) + "px");
   assert.equal(p.w.localStorage.getItem(LIVE) === null || !/ds-side|cheat-folded/.test(p.w.localStorage.getItem(LIVE)), true);
 });
+
+test("the action journal stays visible during combat", async (t) => {
+  const p = await page(t);
+  p.click("#start");
+  assert.equal(p.q("#journalPanel").hidden, false, "journal hidden in combat");
+  assert.match(p.q("#journal").textContent, /Focus/);
+});

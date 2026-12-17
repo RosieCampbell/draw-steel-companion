@@ -443,6 +443,7 @@
     if (side === "cheat") $("#cheatBody").innerHTML = cheatSheet();
     $("#reactionsPanel").hidden = !!side || view !== "play" || !state.inCombat;
     $("#downtimePanel").hidden = !!side || view !== "play" || state.inCombat;
+    $("#journalPanel").hidden = !!side || view !== "play";
     $("#sidePanel").hidden = !side && view !== "play";
     $("#cheatToggle").setAttribute("aria-pressed", String(side === "cheat"));
     $(".layout").classList.toggle("no-side", $("#sidePanel").hidden);
