@@ -1133,7 +1133,7 @@ test("table usability: cards show damage, choosing an action starts the turn, an
   const card = (name) =>
     [...p.d.querySelectorAll("#actionCards .action-card")].find((c) => c.querySelector("h3").textContent === name);
   // Damage and range are on the card face
-  assert.match(card("Patient Shot").querySelector(".card-stats").textContent, /Main · 15 squares · 5 \/ 8 \/ 15 damage/);
+  assert.match(card("Patient Shot").querySelector(".card-stats").textContent, /Main · Ranged · 15 squares · 5 \/ 8 \/ 15 damage/);
   const hero = p.state();
   assert.ok(
     card("Free Strike").querySelector(".card-stats").textContent.endsWith(

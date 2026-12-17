@@ -345,7 +345,9 @@
   }
   function cardStats(id, a) {
     const dmg = damageText(id, a);
-    return [a.type[0].toUpperCase() + a.type.slice(1), a.range, dmg && (a.reach === "either" ? dmg : dmg + " damage")]
+    const reach =
+      a.reach === "melee" ? "Melee" : a.reach === "ranged" ? "Ranged" : "";
+    return [a.type[0].toUpperCase() + a.type.slice(1), reach, a.range, dmg && (a.reach === "either" ? dmg : dmg + " damage")]
       .filter(Boolean)
       .join(" · ");
   }
