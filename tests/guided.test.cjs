@@ -1370,3 +1370,12 @@ test("the action journal stays visible during combat", async (t) => {
   assert.equal(p.q("#journalPanel").hidden, false, "journal hidden in combat");
   assert.match(p.q("#journal").textContent, /Focus/);
 });
+
+test("journal entries carry a timestamp, shown dimmed and stripped from notices", async (t) => {
+  const s = D.apply(D.fresh(), { type: "start" });
+  assert.match(s.guide.log[0], /^\d{1,2}:\d{2} · /);
+  const p = await page(t);
+  p.click("#start");
+  assert.match(p.q("#journal .log-time").textContent, /^\d{1,2}:\d{2}$/);
+  assert.doesNotMatch(p.q("#journal li").textContent.slice(p.q("#journal .log-time").textContent.length), /^\d{1,2}:\d{2} · /);
+});

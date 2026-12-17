@@ -500,7 +500,9 @@
     return s;
   }
   function log(s, text) {
-    s.guide.log.unshift(text);
+    const d = new Date(),
+      time = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+    s.guide.log.unshift(time + " · " + text);
     s.guide.log = s.guide.log.slice(0, 30);
   }
   function abilities(s) {

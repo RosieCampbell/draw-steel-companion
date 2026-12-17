@@ -617,7 +617,13 @@
     $("#journal").replaceChildren();
     for (const entry of g.log) {
       const li = document.createElement("li");
-      li.textContent = entry;
+      const m = entry.match(/^(\d{1,2}:\d{2}) · ([\s\S]*)$/);
+      if (m) {
+        const t = document.createElement("span");
+        t.className = "log-time";
+        t.textContent = m[1];
+        li.append(t, m[2]);
+      } else li.textContent = entry;
       $("#journal").append(li);
     }
     if (!g.log.length)
@@ -1160,7 +1166,7 @@
   };
   for (const [id, event] of Object.entries(clickEvents))
     $("#" + id).onclick = () => {
-      if (commit(event)) notice(state.guide.log[0]);
+      if (commit(event)) notice(state.guide.log[0].replace(/^\d{1,2}:\d{2} · /, ""));
     };
   $('#grantedRecovery').onclick = () => {
     utility('Spend a Recovery granted by an ability', detail('Doesn’t use your maneuver.') + '<button id="confirmGrantedRecovery" class="primary-button">Spend 1 Recovery · +'+D.vitals(state).heal+' Stamina</button>');
